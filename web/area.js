@@ -103,7 +103,7 @@ function fromArea(){
 let previousView=null
 const activeSites=()=>sites.filter(s=>s.enabled!==false)
 const replica=({name,tx,send,watts})=>structuredClone({name,tx,send,watts})
-const generic=()=>({kind:'dipole',feet:30,heading:0,manual:false})
+const generic=()=>defaultAntenna()
 function pairList(){
  const a=activeSites()
  set('activeCount',a.length+' of '+sites.length+' selected')
@@ -342,9 +342,9 @@ on('exampleUS',()=>demo())
 on('nowBtn',()=>{if(!pack)return;stop();const t=new Date(),m=t.getUTCMonth();el('amonth').value=m;el('timeline').value=(24+t.getUTCHours()+offset(m))%24;render()})
 
 on('extent',()=>{let b=map.getBounds();setBounds([Math.max(-188,b.getWest()),Math.max(-85,b.getSouth()),Math.min(180,b.getEast()),Math.min(85,b.getNorth())],false)})
-on('addSite',()=>{let a=map.getCenter().wrap();sites.push({...replica(sites[0]),tx:[+a.lat.toFixed(5),+a.lng.toFixed(5)],name:'TX '+(sites.length+1)});edit();changed()})
+on('addSite',()=>{let a=map.getCenter().wrap();sites.push({watts:sites[0].watts,send:defaultAntenna(),tx:[+a.lat.toFixed(5),+a.lng.toFixed(5)],name:'TX '+(sites.length+1)});edit();changed()})
 on('copyPoint',()=>{try{syncPoint(true)}catch(e){toast(e.message)}})
-on('mtNet',()=>{sites=[...montanaCities,['Billings',45.78,-108.50],['Helena',46.59,-112.04]].map(([name,...tx])=>({name,tx,watts:100,send:{kind:'dipole',feet:30,manual:true,heading:0}}));edit();el('spacing').value=50;setBounds(mt)})
+on('mtNet',()=>{sites=[...montanaCities,['Billings',45.78,-108.50],['Helena',46.59,-112.04]].map(([name,...tx])=>({name,tx,watts:100,send:defaultAntenna(true)}));edit();el('spacing').value=50;setBounds(mt)})
 function check(p,setupOnly=false){
  for(let a of [p.rx,...p.sites.map(s=>s.send)])if(isT(a.kind)){
  if(![a.length,a.gap,a.ohm,...(a.kind==='wire'?[a.end]:[]),...(a.kind==='flat'?[]:[a.low])].every(Number.isFinite))throw Error('Check T2FD dimensions.')

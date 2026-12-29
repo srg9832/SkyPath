@@ -79,7 +79,7 @@ function addSite(p){
  const tx=position(p)
  if(sites.some(s=>s.tx.every((v,i)=>v.toFixed(2)===tx[i].toFixed(2))))return msg('A station already occupies that location. Zoom in or enter coordinates.')
  let n=sites.length+1;while(sites.some(s=>s.name==='Station '+n))n++
- sites.push({name:'Station '+n,tx,watts:100,send:{kind:'dipole',feet:30,manual:true,heading:0}})
+ sites.push({name:'Station '+n,tx,watts:100,send:defaultAntenna(true)})
  index=sites.length-1;editor();invalidate()
 }
 function invalidate(){
