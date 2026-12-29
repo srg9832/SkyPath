@@ -1,0 +1,23 @@
+HF Planner R13 map credits
+
+Offline land, lakes, international borders and internal state/province lines
+Natural Earth 1:10m public domain data, filtered and simplified for display.
+https://www.naturalearthdata.com/
+
+US primary and secondary roads and place centers
+US Census Bureau 2024 TIGER/Line and Gazetteer files. Selected road classes
+and route labels, generalized by zoom level. Includes DC and Puerto Rico.
+https://www2.census.gov/geo/tiger/TIGER2024/PRISECROADS/
+https://www2.census.gov/geo/docs/maps-data/data/gazetteer/2024_Gazetteer/2024_Gaz_place_national.zip
+
+Town labels and search also include data from GeoNames
+Copyright GeoNames contributors, licensed under CC BY 4.0.
+https://creativecommons.org/licenses/by/4.0/
+https://download.geonames.org/export/dump/cities500.zip
+Records filtered, merged with Census places, ranked and deduplicated.
+The offline map is generalized for regional planning.
+
+Optional live street tiles
+Copyright OpenStreetMap contributors
+https://www.openstreetmap.org/copyright
+No OpenStreetMap tiles are distributed in this archive.

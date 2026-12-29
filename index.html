@@ -1,0 +1,684 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width, initial-scale=1"><meta name="theme-color" content="#10324a"><meta name="description" content="Plan HF radio paths, map coverage and compare net times using VOACAP and NEC-2 in your browser."><link rel="icon" href="icon192.png"><link rel="apple-touch-icon" href="icon192.png"><title>SkyPath · HF propagation and network planning</title>
+<style>
+body tr[data-live-utc][aria-current=time] > * {
+ box-shadow:inset 0 3px #1265d5,inset 0 -3px #1265d5,inset 0 4px #ffffffb0,inset 0 -4px #ffffffb0
+}
+body tr[data-live-utc][aria-current=time] > :first-child {
+ background:#114994!important;color:white!important;font-weight:750!important
+}
+body tr[data-live-utc][aria-current=time] > :first-child::before {
+ content:"NOW";display:inline-block;background:white;color:#114994;
+ font:800 10px/1.55 system-ui;letter-spacing:.06em;padding:0 5px;border-radius:4px;margin-right:7px;vertical-align:middle
+}
+body tr[data-live-utc][aria-current=time] > :last-child {
+ box-shadow:inset 0 3px #1265d5,inset 0 -3px #1265d5,inset -3px 0 #1265d5
+}
+#agenda tr[data-live-utc][aria-current=time] > td{padding-block:3px}
+#agenda tr[data-live-utc][aria-current=time] > td:last-child{padding-right:3px}
+#agenda tr[data-live-utc][aria-current=time].outside{opacity:1}
+#agenda tr[data-live-utc][aria-current=time].outside button{opacity:.58}
+</style>
+<style>
+body{background:#f2f5f7;color:#132f43;font:15px system-ui;margin:3% auto;padding:0 16px;max-width:1240px}header{background:#10324a;color:white;border-radius:15px;padding:24px}small{color:#85e3d0;font-weight:750;letter-spacing:2px}h1{font-size:clamp(21px,4vw,32px);margin:10px 0}section{background:white;margin:16px 0;border-radius:14px;padding:19px;overflow:auto}h2{font-size:19px;margin:0 0 10px}select,button{background:#fff;border:1px solid #9db3c0;color:inherit;border-radius:6px;font:inherit;padding:6px;margin:4px}button{cursor:pointer}table{width:100%;border-spacing:3px;font-variant-numeric:tabular-nums;font-size:14px;text-align:center;white-space:nowrap}td,th{padding:7px;border-radius:4px}th{text-align:left}thead th{text-align:center;color:#506778;font-size:13px}td:last-child{background:#edf2f6;font-weight:bold}p{line-height:1.5;color:#466173;margin:8px 0}strong{color:#067661}#hour td{padding:5px}#hour table{font-size:13px}#hour th{padding:4px}#hour td:last-child{font-weight:400}label{display:inline-block} @media print{body{margin:0;print-color-adjust:exact}button{display:none}section{break-inside:avoid}}
+#editor #run{background:#047261;padding:11px 26px;font-weight:700}#run:disabled{opacity:.55}summary{list-style:none}#editor #swap{background:#edf3f7;color:#10324a}#editor #status{margin:8px 4px}#editor #status.ok{color:#06745e}#editor #status.pending{color:#955000}#editor #status.error{color:#a34016}
+#editor input:focus,select:focus,button:focus-visible{outline:2px solid #069d91}#editor #channels span{border:1px solid #cce4e9}#editor #channels button{font-size:18px}#editor #channels button:hover{background:#ffcfc5;color:#8a3422}#editor button{margin-left:0}
+@media(min-width:800px){body{margin:18px auto}section{margin:12px 0}header{padding:18px 24px}h1{margin:4px 0}}
+@media print{section:has(#editor){display:none}}
+.modebox select{max-width:100%}.modebox input[type=number]{width:104px}.modebox [hidden]{display:none!important}.modebox summary{padding:6px 0;text-decoration:underline}.modebox{background:#edf6f6;border-radius:10px;padding:10px 14px;margin:8px 0}.modebox div{font-size:13px;color:#385868;margin-top:3px}.modebox input:read-only{background:#e1ebef!important;color:#274353}.modebox select{font-weight:600}
+</style>
+<link rel="stylesheet" href="web/leaflet.css">
+<style>
+[hidden]{display:none!important}nav{display:flex;align-items:center;gap:6px;margin-bottom:12px}nav b{margin-right:auto;color:#13495d;letter-spacing:1px}
+nav button,#area button{font-weight:600;margin:2px 1px;padding:7px 11px}
+nav .on,#area .on,#area .primary{background:#08665e;border-color:#08665e;color:white}
+#area h1{margin:4px 0}#area section{overflow:visible;padding:14px;margin:10px 0}
+#area .sub{font-size:13px;color:#496277;margin:6px 0}
+#area label{font-size:13px;color:#29475d;font-weight:600}
+#area input,#area select{margin:3px 2px;background:#fff;color:#16354a;font-size:14px}
+#area input[type=number]{width:74px;padding:6px}
+#area input[type=range]{vertical-align:middle;padding:0}
+#area button:disabled{opacity:.45;cursor:default}
+#area summary{font-weight:700;cursor:pointer;padding:6px 0}
+#area .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
+#area #map{height:clamp(400px,56vh,660px);background:#dcecf1;border-radius:9px;isolation:isolate;position:relative}
+#area .siteRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 0;border-bottom:1px solid #dfe7ec}
+#area .siteRow input[type=text]{width:175px;font-size:13px}
+#area .siteRow b{color:#08665e}
+#area .stat{font-variant-numeric:tabular-nums;color:#08665e;font-weight:700}
+#area .scale{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:12px;align-items:center;margin:10px 0}
+.scale i{display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:4px;vertical-align:middle}
+#area .heat{position:absolute;pointer-events:none}#area summary::before{content:"▸  ";color:#087365}#area details[open]>summary::before{content:"▾  "}#area .place{background:none;border:0;box-shadow:none;color:#183950;font-size:11px;font-weight:650;text-shadow:0 0 3px white,0 0 2px white;padding:1px;pointer-events:none}
+#area .place:before{display:none}
+#area .pin{background:#0c3147;border:2px solid white;color:white;border-radius:50%;font-size:12px;font-weight:bold;text-align:center;line-height:23px;box-shadow:0 2px 5px #0005}
+#area #msg{color:#844015;font-size:14px;font-weight:600;white-space:pre-wrap}
+#area progress{width:200px;accent-color:#067461}
+#area .scroller{overflow:auto;max-height:530px}
+#area #viewinfo{color:#cee8ef;font-size:14px}
+#area #timeline{width:min(38vw,440px)}
+#area .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:8px 0}
+#area .tip{background:#ebf6f4;padding:10px;border-radius:6px;color:#0b5c50}
+#area .metric{font-size:13px;color:#355469}
+#area .mapNote{padding:7px 10px;background:#eff4f7;border-radius:6px;font-size:13px}
+#area .highlight{font-weight:700;background:#d0f1e7}
+#area .warn{color:#9e4919}
+#area td:last-child{position:static}
+#area .leaflet-control-attribution{font-size:10px}
+</style>
+<script src="web/runtime.js"></script><script src="web/engines.js"></script><nav><b><img src="icon192.png" width=38 height=38 alt=""> SkyPath <small>2.0 PREVIEW</small></b><button id=pointTab class=on>Point-to-point</button><button id=areaTab>Area coverage</button><button id=netTab>Network planner</button><button id="infoToggle" aria-expanded="false" aria-controls="about">Offline &amp; help</button></nav>
+<aside hidden id="about"><strong>SkyPath · HF propagation and network planning</strong>
+<p>Start with the Denver–Chicago example or enter your own path. Point edits update automatically. For a map or a network, choose Calculate after editing. Forecasts describe typical monthly conditions. Verify your plan on the air.</p>
+<div id="offlineBox"><button id="offline">Save for offline use</button> <span id="offlineState" role="status">Includes roads, towns and the US example.</span></div>
+<p>Calculations run on this device. Your encrypted defaults stay in this browser. Local downloads and the website have separate storage. File exports are unencrypted. Optional online streets send tile requests for the area you view to OpenStreetMap. This public site has no account system. Keep sensitive operational data out of the public repository.</p>
+<a href="README.md">Quick guide</a> · <a href="credits.txt">Credits and licenses</a> · <a href="engine-source.zip">Engine source</a> <a id="portable" href="https://github.com/srg9832/SkyPath/archive/refs/heads/main.zip">Download ZIP</a></aside>
+<style>
+nav b{display:flex;align-items:center;gap:9px;font-size:23px;letter-spacing:-.8px}
+nav small{font:700 10px system-ui;letter-spacing:1px;color:#077369}nav img{border-radius:11px}
+#about{padding:18px;background:#e4f3f1;border-radius:12px;margin-bottom:12px;line-height:1.5}#about a{color:#065972}#portable{display:inline-block;margin-left:12px;font-weight:700}
+@media(max-width:700px){nav b{width:100%}nav button{font-size:13px;padding:7px 8px}#point section{overflow-x:auto}main label,main select,main input,main .row>*{box-sizing:border-box;min-width:0;max-width:100%}main .modebox label,main .station label{display:block;width:100%}#area #mapfreq{width:100%}#point .station input[type=text],#point #tx,#point #rx{width:100%}#area section{overflow-wrap:anywhere}#point #editor input{max-width:90%}.sites{grid-template-columns:minmax(0,1fr)}.station{min-width:0}}
+</style>
+<div style="display:flex;align-items:center;gap:10px;flex-wrap:wrap;padding:8px 14px;background:#e0f1ee;color:#10584e;font-size:13px;border-radius:0 0 9px 9px"><strong>HF propagation</strong><span>VOACAP + NEC-2</span><span style="margin-left:auto" id=wasmState>Local calculations · Monthly predictions</span></div><script>if(typeof WebAssembly==='undefined'||typeof atlasRequest==='undefined'||typeof DecompressionStream==='undefined')document.getElementById('wasmState').textContent='Extract the full ZIP and use a current desktop browser.'</script><style>
+.atlasTools{display:flex;align-items:center;gap:10px;flex-wrap:wrap;border-top:1px solid #d6e3e9;padding:12px 0;font-size:13px}.atlasLookup{position:relative}.atlasLookup select{position:absolute;left:0;top:100%;min-width:280px;z-index:1190;background:white;color:#143444}.atlasTools label{white-space:nowrap}.atlasTools input[type=checkbox]{accent-color:#05705f}.atlasTools span,#aimInfo{color:#346073;font-size:13px}#area .atlasTools input[type=search]{width:185px;padding:6px}#area .atlasTools input[type=checkbox]{width:auto}.antPin svg{filter:drop-shadow(0 1px 2px #193b4e4d)}.antLabel{padding:2px 5px!important;font:bold 12px system-ui!important;color:#12354d!important}#netMap .leaflet-control-attribution,#map .leaflet-control-attribution{font-size:10px}
+</style><style>
+#liveStrip{position:sticky;top:0;z-index:1200;color:#fff;background:#0b283c;border-radius:13px;box-shadow:0 3px 12px #0c2e4317;margin:0 0 12px;padding:13px 18px 10px;font-variant-numeric:tabular-nums}
+#liveCells{display:grid;grid-template-columns:1fr 1fr 1.2fr 1.2fr 1.2fr;gap:12px}
+#liveCells>div{border-left:1px solid #345367;padding-left:17px;min-width:0}
+#liveCells>div:first-child{border:0;padding-left:0}
+#liveStrip small{display:block;font-size:11px;letter-spacing:1.35px;color:#a9c9d7;margin-bottom:3px}
+#liveCells b{font-size:clamp(16px,1.62vw,22px);font-weight:650;line-height:1.2}
+#liveCells em{font-style:normal;font-size:14px;color:#a4e4d6;margin-left:7px;font-weight:600}
+#liveCells #bestOne b,#liveCells #bestOne small{color:#8ae8ca}
+#liveContext{font-size:12px;color:#d4e6ee;border-top:1px solid #365366;padding-top:7px;margin-top:9px}
+#regionBar{display:flex;align-items:center;flex-wrap:wrap;gap:5px;margin-bottom:10px}
+#area #regionBar button{font-size:13px}
+#regionBar b{font-size:13px;margin-right:6px}
+@media(max-width:870px){#liveStrip{position:static}#liveCells{gap:8px;grid-template-columns:repeat(6,1fr)}#liveCells>div{grid-column:span 2;padding-left:6px}#liveCells>div:nth-child(-n+2){grid-column:span 3}#liveCells em{display:block;margin:0}#liveStrip small{font-size:10px}#liveCells>div:nth-child(3){border:0;padding:0}}
+</style>
+<div id=liveStrip><div id=liveCells>
+<div><small id=localLabel>LOCAL</small><b id=localNow></b></div>
+<div><small>ZULU · UTC</small><b id=zuluNow></b></div>
+<div id=bestOne><small>1 · BEST</small><b id=f0></b><em id=r0></em></div>
+<div><small>2 · SECOND</small><b id=f1></b><em id=r1></em></div>
+<div><small>3 · THIRD</small><b id=f2></b><em id=r2></em></div>
+</div><div id=liveContext></div></div>
+
+<style>
+nav{flex-wrap:wrap}
+#netPage{--deep:#10324a;--sea:#007563}
+#netPage section{padding:16px;margin:12px 0}
+#netPage label{font-weight:600;font-size:13px}
+#netPage input,#netPage select{padding:7px;border:1px solid #a8becb;border-radius:6px;font:14px system-ui;box-sizing:border-box;max-width:100%}
+#netPage .barN{display:flex;flex-wrap:wrap;gap:9px;align-items:center}
+#netPage button,#netPage summary{cursor:pointer}
+#netPage summary{font-weight:700;color:#046c5e}
+#netPage .go{background:#037561;color:white;border-color:#037561;font-weight:700}
+#netPage .tipN{font-size:13px;color:#4e6879;margin:8px 0}
+#netLayout{display:grid;grid-template-columns: minmax(0,1fr) 325px;gap:14px}
+#netMap{height:505px;border-radius:10px;background:#dbeaf2;isolation:isolate}
+#stationForm{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#stationForm label{display:grid;grid-template-columns:minmax(0,1fr);min-width:0;gap:3px}#netPage #stationForm input,#netPage #stationForm select{width:100%;min-width:0}
+#stationForm .full{grid-column:1/-1}
+#netPage .pinN{font:bold 13px system-ui;display:grid;place-items:center;color:white;border-radius:50%;border:2px solid white;box-shadow:0 1px 6px #102f4844}
+#cardsN{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;margin-top:12px}
+#cardsN div{border-radius:10px;padding:13px;background:#eef5f8;font-size:13px}
+#cardsN div:first-child{background:#dff3ed}
+#cardsN b{display:block;font-size:20px;margin:5px 0;color:#064d4a;overflow-wrap:anywhere}
+#netPage .scrollN{overflow:auto;max-height:410px}
+#netPage td,#netPage th{white-space:nowrap;padding:8px;font-size:13px;position:static}
+#netPage th{color:#23425a;background:#edf4f7}
+#netPage tr:hover td{background-color:#e6f7f5}
+#netPage thead th{position:sticky;top:0}
+#netPage table{width:100%}
+#netPage td:last-child{background:inherit}
+#netPage .splitN{display:grid;grid-template-columns:1fr 1fr;gap:14px}
+#netPage [hidden]{display:none!important}
+#netPage #noteN{font-weight:650;color:#8a4b0b;margin-top:10px}
+@media(max-width:840px){#netLayout,#netPage .splitN,#cardsN{grid-template-columns:1fr}#netMap{height:365px}}
+</style>
+<script src="web/time.js"></script><main id=netPage hidden>
+<header><small>NETWORK PLANNER &nbsp; / &nbsp; TWO-WAY HF</small><h1>Net control &amp; link coverage</h1>Independent plan · Click the map to add a station, drag a pin to move it, or select a link to inspect both directions.</header>
+<section>
+<div class=barN><button id=importP>Copy point pair</button><button id=importA>Copy area stations</button><button id=saveN>Save network</button><button id=loadN>Open network</button><input type=file hidden id=fileN accept=".json"><span class=tipN id=countN></span></div>
+<div class=barN style="margin-top:10px"><label style="flex:1">Network frequencies (MHz) <input style="width:100%" id=nfreq></label><label>Year <select id=nyear></select></label></div>
+<div class=modebox><label>Network operating mode <select id=netMode></select></label> <label>Required SNR <input type=number id=netSnr min=-9.9 max=99.9 step=.1 style="width:80px"> dB-Hz</label><div id=netInfo></div></div>
+<div class=barN><button class=go id=calcN>Calculate network</button><button hidden id=cancelN>Cancel</button><progress hidden id=progN></progress><button id=csvN disabled>Export links CSV</button></div><div id=noteN role=status></div>
+</section>
+<section>
+<div class=barN><label>Month <select id=nm></select></label><label>Local hour / Zulu <select id=nh></select></label><button id=nowN>Now</button><label>Target % <input id=nt type=number min=1 max=100 value=70 style="width:65px"></label><label>Map channel <select id=nchannel><option value="-1">Recommended</option></select></label></div>
+<div class=barN><label>Rank channels by <select id=scopeN><option value=hub>Automatic net control</option><option value=fixed>Designated net control</option><option value=all>Every direct pair</option><option value=relay>Relay-assisted network</option></select></label><label id=fixedLabel hidden>Control <select id=fixedN></select></label></div>
+<div id=routesN class=tipN></div><div id=jumpN hidden><button id=seeN>Best net times &amp; frequency chart ↓</button> <span id=quickN></span></div><div id=cardsN></div>
+<div class=tipN id=captionN></div>
+<div class="atlasTools"><label><input type=checkbox id=nOnline> Online streets</label><label><input type=checkbox checked id=nRoads> Roads</label><label><input type=checkbox checked id=nTowns> Towns</label><div class=atlasLookup><input type=search aria-label="Find town" placeholder="Town or city, state" id=nFind disabled autocomplete=off><select hidden id=nMatches aria-label="Matching towns"></select></div><button id=nGo>Find</button><span id=nNote>Loading offline map…</span><span id=nCoord></span></div><div class=barN style="margin-bottom:10px"><label>Auto preview toward <select id=aimPeer></select></label><b id=aimInfo></b></div><div id=netLayout><div><div id=netMap></div><div class=barN style="margin-top:8px"><button id=fitN>Fit stations</button><button id=addN>Add at map center</button><label><input type=checkbox id=focusN>Selected station links only</label></div>
+<div class=tipN><b style="color:#007762">● Meets target</b> &nbsp; <b style="color:#ad6600">● Below target</b> &nbsp; <b style="color:#b23c42">● Below half target</b> · Star marks the selected or suggested control station on the displayed channel.</div></div>
+<div><div class=barN><select aria-label="Select station" style="flex:1;min-width:0" id=nsite></select><button id=removeN>Remove</button></div><div id=stationForm style="margin-top:10px"></div><div class=tipN id=ngeom></div><div class=tipN>Fixed uses degrees true. Auto rotates for each contact. Use Fixed for a stationary antenna. Dipole A and B are opposite ends. T2FD height refers to each spacer midpoint.</div></div></div>
+<div class=tipN><b>Antenna key</b> · North is up. The line follows the wire or Yagi boom. Orange tips mark the Yagi front, tilted high end or fixed dipole end B. Solid rings are fixed. Dashed rings preview automatic aiming. Other automatic stations align to the selected station. The preview does not change predictions.</div><div id=linkN></div>
+</section>
+<section id=agenda hidden>
+<style>
+#agenda .picks{display:grid;grid-template-columns:repeat(auto-fit,minmax(182px,1fr));gap:8px;margin:10px 0}
+#agenda .picks button{display:grid;text-align:left;gap:4px;background:#ecf4f7;color:#164058;border:1px solid #cbdfe7;white-space:normal;padding:11px}
+#agenda .picks button:first-child{background:#0c5055;color:white}
+#agenda .picks strong{font-size:18px;color:inherit}#agenda,#netPage section{scroll-margin-top:140px}#jumpN{margin-top:10px}#quickN{font-weight:650;color:#105956}
+#agenda .picks button:hover,#agenda td button:hover{outline:2px solid #e89528}
+#agenda #heatN{max-height:470px;overflow:auto}
+#agenda table{border-collapse:separate;border-spacing:2px}
+#agenda td,#agenda th{padding:0;text-align:center}
+#agenda th{padding:7px;position:sticky;left:0;background:#e9f1f4}
+#agenda thead th{position:sticky;top:0;left:auto;z-index:2}
+#agenda thead th:first-child{left:0;z-index:3}
+#agenda td button{width:100%;padding:8px 6px;border:none;font-weight:600;font-variant-numeric:tabular-nums;min-width:72px}
+#agenda .chosenTime{box-shadow:inset 0 0 0 3px #ed9625}
+#agenda tr.outside{opacity:.58}
+#agenda #advice{font-size:15px;font-weight:600;color:#144559}
+</style>
+<h2>Best net times · <span id=schedMonth></span></h2>
+<div class=barN><label>First local hour <select id=fromN></select></label><label>Last local hour <select id=toN></select></label><button id=dayN>All day</button><button id=exportTimes>Export schedule CSV</button></div>
+<p class=tipN id=scoreNote></p><div id=advice></div><div id=topTimes class=picks></div>
+<h2>Hourly reliability by frequency</h2>
+<p class=tipN>Each cell shows the weakest required two-way link. Darker green indicates higher reliability. A star means every evaluated link meets the target. Select a cell or time card to inspect that hour and channel on the map.</p>
+<div id=heatN></div><p class=tipN>The inclusive time window can span midnight. Dimmed hours are excluded from recommendations. Zulu day changes are relative to the local day. Monthly conversions use the 15th, so check the date around daylight saving changes.</p>
+</section>
+<div id=resN hidden>
+<section><div class=splitN><div><h2>Control station ranking</h2><div class=scrollN id=ranksN></div></div><div><h2>Common channel ranking</h2><div class=scrollN id=freqsN></div></div></div>
+<p class=tipN>Each pair scores the lower of the two directional reliability estimates. This conservative score does not measure the probability of completing a round trip. Channels and controls maximize the weakest link first, then the next weakest. Exact ties keep entry order. Alternate controls are ranked on direct links to every other member, including the original control. Relay mode uses a maximum spanning tree of two-way links. Relay scores assume operators can forward traffic and exclude extra delays.</p></section>
+<section><h2>All direct connections</h2><p class=tipN>A → B and B → A are for the displayed channel. Select any pair for a channel comparison.</p><div id=pairsN class=scrollN></div></section>
+<section><div class=splitN><div><h2>By local hour · selected month</h2><div id=hoursN class=scrollN></div></div><div><h2>By month · same local hour</h2><div id=monthsN class=scrollN></div></div></div></section></div>
+</main>
+
+<main id=area hidden>
+<header><small>VOACAP  /  <span id=ayear>2027</span>  /  SKYWAVE</small><h1 id=mapname>Area coverage</h1><p>Selected transmitters → hypothetical receiver at each grid cell. Drag a pin to move a transmitter, then calculate again.</p><div id=viewinfo></div></header>
+<section>
+<div class="modebox"><label>Operating mode <select id="mapMode"></select></label> <label>Required SNR <input id="mapSnr" type=number min="-9.9" max="99.9" step="0.1" required style="width:75px"> dB-Hz</label><div id="mapInfo"></div></div><div class="bar" style="margin-bottom:12px"><span class=sub>Calculate once for the entire grid. Use the zoom buttons above the map to explore it.</span><button id=exampleUS title="Replaces the area setup with the 100-mile US sample">Load US example · Denver 2027</button></div><p class=tip>Map KMZ places coverage on the globe using the grid boundaries. Overlay PNG saves just the image. Both omit station locations, names and frequencies. Coverage patterns can still suggest a transmitter location. GeoTIFF, CSV and saved maps can contain sensitive data.</p>
+<div class=row><label>Live area ranking <select id=areaRank><option value=reach>Coverage at target</option><option value=low>Consistency · 10th percentile</option><option value=multi>Redundancy · 2+ TX at target</option><option value=mean>Mean reliability</option></select></label><span class=tip>Uses the target below. Close cell details for the full grid.</span></div><details id=setup><summary>Coverage setup · transmitters, receiver, channels and grid</summary>
+<h3>Transmitting stations · <span id=activeCount></span></h3>
+<div class=row><button id=allTx>Use all</button><button id=copyPoint>Refresh from point-to-point</button><button id=copyNet>Replace list from Network Planner</button><button id=addSite>+ Transmitter</button><button id=mtNet>Montana 5-site example</button></div>
+<p class=sub>Choose Only for one transmitter or check several to find gaps. Drag a numbered pin or use Place. Linked station edits carry back to the point page. Network copies are independent. T2FD setup • T2FD patterns use each entered frequency. Choose Fixed for a stationary wire and enter its bearing toward the high end for a tilt. Large grids can take time. Fixed headings use true degrees along a dipole wire or toward the Yagi’s forward direction. Auto aims separately at each cell.</p>
+<div id=stations></div>
+<h3>Hypothetical receiver · same setup at every grid cell</h3>
+<p class=sub>Set the antenna below or copy one as a starting point. Only the antenna settings are copied. The receiver has no fixed location. Auto aim optimizes for each path. Choose Fixed for a specific installation.</p>
+<div class=row><label>Antenna template <select id=copyRxSource></select></label><button id=copyRx>Copy antenna only</button><button id=resetRx>Reset to 30 ft dipole</button></div><div id=rxModel class=row></div>
+<label>Year <select id=mapYear><option>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label>Channels in MHz <input id=mapfreq size=65></label>
+<h3>Prediction grid</h3>
+<div class=row><button id=gridus>Use US bounds</button><button id=extent>Current map view</button><button id=box>Draw rectangle</button><label>Spacing (mi) <input type=number id=spacing min=1 step=1 value=75></label></div>
+<div class=row><label>West <input id=westBound title="Use −188 for 172° E across the date line" type=number step=any></label><label>South <input id=south type=number step=any></label><label>East <input id=east type=number step=any></label><label>North <input id=north type=number step=any></label><span class=metric id=size></span></div>
+<p class=sub>Cell centers use a WGS84 grid. Spacing is approximate at the middle latitude. All channels, months and hours are computed together. Smaller spacing adds real predictions and increases runtime. Zooming keeps these bounds.</p>
+</details>
+<div class=bar><div class=row><button class=primary id=buildMap>Calculate area</button><button id=cancelMap hidden>Pause</button><progress id=progress hidden></progress><span id=progressText class=metric></span></div>
+<div> <button id=saveMap>Save map</button> <button id=openMap>Open map</button><input hidden type=file id=loadMap accept=".hfmap"></div></div>
+<div id=msg role=status></div>
+</section>
+<section>
+<div class=row>
+<label>Layer<br><select id=layer>
+<option value=rel>Hourly reliability</option><option value=avg>Monthly average</option><option value=win>Operating window</option><option value=min>Lowest in window</option><option value=hours>Hours meeting target</option><option value=bestf>Best frequency</option><option value=best>Best reliability</option><option value=month>Best month</option><option value=signal>Received power</option><option value=snr>Signal-to-noise ratio</option><option value=station>Best transmitter</option><option value=count>Coverage gaps · sites meeting target</option><option value=loss>Coverage lost if offline</option></select></label>
+<label>Month<br><select id=amonth></select></label>
+<label>Frequency<br><select id=channel></select></label>
+<label>Transmitter<br><select id=which></select></label>
+<label>Clock<br><select id=zone><option>Mountain</option><option>Eastern</option><option>UTC</option><option>Alaska</option><option>Hawaii</option><option>Puerto Rico</option><option selected value="Local">Local PC</option><option>Central</option><option>Pacific</option><option>Arizona</option></select></label>
+<label id=lostLabel hidden>Offline test<br><select id=lost></select></label>
+</div>
+<div class=bar>
+<div class=row id=times><button id=nowBtn>Now</button><button id=play>Play</button><input type=range min=0 max=23 value=12 id=timeline aria-label="Time"><b id=timeText class=stat></b></div>
+<div id=windowRow hidden><label>First hour <select id=first></select></label><label>Last hour <select id=last></select></label></div>
+<div class=row><label>Target % <input id=target type=number min=0 max=100 value=70></label><label>Hide REL below % <input id=floor type=number min=0 max=100 value=0></label><label>Display <select id=shading><option value=smooth>Smooth</option><option value=grid>Grid cells</option></select></label><label>Opacity <input id=opacity type=range min=0 max=100 value=64></label></div></div>
+<div class=mapNote id=explain></div>
+<div id=legend class=scale></div>
+<div id=regionBar><b>Zoom to</b><button id="us">US overview</button><button id="montana">Montana</button><button id="demo">Lower 48</button><button id="ak">Alaska</button><button id="hawaii">Hawaii</button><button id="pr">Puerto Rico</button><button id="west">Western Aleutians</button></div><div class="atlasTools"><label><input type=checkbox id=aOnline> Online streets</label><label><input type=checkbox checked id=aRoads> Roads</label><label><input type=checkbox checked id=aTowns> Towns</label><div class=atlasLookup><input type=search aria-label="Find town" placeholder="Town or city, state" id=aFind disabled autocomplete=off><select hidden id=aMatches aria-label="Matching towns"></select></div><button id=aGo>Find</button><span id=aNote>Loading offline map…</span><span id=aCoord></span></div><div id=map></div>
+<div class=bar><div><button id=fitMap>Fit results</button><button id=inspect>Inspect cell</button><button id=exact>Exact point</button></div><div><button id=anonKMZ disabled>Map KMZ</button> <button id=anonPNG disabled>Overlay PNG</button> <button id=tiff>GeoTIFF</button> <button id=mapcsv>Grid CSV</button></div></div>
+<div id=hover class=tip>Click a cell to inspect monthly and hourly predictions.</div>
+<div id=network class=sub></div>
+</section>
+<section id=detail hidden></section>
+<section><details><summary>Reading the map and model limits</summary><p>One-way short-path predictions use the applied mode threshold, −145 dBW noise at 3 MHz and a 3° minimum takeoff angle. The top strip follows the computer’s UTC month and hour, independently of the map time. Click a cell to rank for that receiver. Closing its details returns to the mean across all grid cells. The selected year’s solar inputs match point-to-point mode. Hourly REL estimates how often the median signal meets the threshold on that month’s days. All averages weight hours equally. Clock offsets use the 15th of each month.</p><p>Auto models a different ideal alignment for every path. Use a fixed azimuth to model one physical installation. Dipoles and Yagis scale with wavelength. T2FD dimensions stay fixed across channels. The engine rounds coordinates to 0.01°. Local terrain, obstructions, ground wave, storms and equipment losses are outside this model. Use extra caution below 4 MHz and close to the transmitter.</p><p>Smooth shading lightly filters neighboring values and blends between grid centers for display. Grid cells shows the original predictions. Rankings, categories, counts, site outages, details and exports always use original data. Use Exact point to calculate at a specific location. Blank cells may be zero, filtered, missing or coincident with a site. Network results select the highest individual reliability, with no independence assumption. Ties show the first site or frequency. The target defines redundancy and hours of service. Exports contain raw layer values before the display filter.</p><p>Offline outlines use Natural Earth and U.S. Census data. Optional streets request map tiles from OpenStreetMap. Station calculations stay on your computer.</p></details></section>
+</main>
+<main id=point><header><small id=tag></small><h1 id=titlePath></h1><div id=spec></div></header><section><details id=editor><summary style="cursor:pointer;font-weight:bold">Path, power and frequencies</summary><p>Both stations, their powers, the mode, year and channel list follow you to Area coverage. Valid edits update the path automatically. Use Add or Enter to commit pasted channels.</p>
+<style>input{padding:8px;border-radius:6px;border:1px solid #9db3c0;font:inherit;max-width:90%}#editor label{margin:6px 8px 6px 0}#editor button{background:#10324a;color:white}</style>
+<p>Paste each latitude, longitude pair in decimal degrees. Use negative longitudes for western locations. VOACAP rounds to 0.01°.</p>
+<style>
+.sites{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,413px),1fr));gap:14px;margin:12px 0}
+.station{background:#f3f7fa;border:1px solid #dfebf0;border-radius:12px;padding:16px}
+.station h3{margin:0 0 5px}.station select{margin-left:0}.station input:read-only{background:#dce9ef;color:#29536b}
+.bearing{display:flex;align-items:center;gap:14px;font-size:14px;color:#114366}.bearing svg{flex-shrink:0}.bearing div{line-height:1.8;max-width:230px}
+</style><div class=sites><div class="station">
+<h3>Station 1 · Transmit</h3>
+<label>Station name<br><input id=txname maxlength=60 value="Denver, CO"></label><br><label>Latitude, longitude<br><input id=tx size=43></label><br>
+<label>Antenna<br><select id=txkind><option value=dipole>Horizontal half-wave dipole</option><option value=yagi3>3-element Yagi</option><option value=yagi5>5-element Yagi</option><option value=flat>T2FD · flat</option><option value=wire>Dipole · fixed wire / angled</option><option value=tilt>T2FD · tilted</option><option value=vee>T2FD · inverted V</option></select></label>
+<label><span id=txheight>Height AGL (ft)</span><br><input required id=txfeet type=number value=30 min=1 max=300 style="width:72px"></label><br>
+<div id=txnec hidden style="background:#e7f5f1;padding:10px;border-radius:10px"><label id=txlowLabel><span>Low end ft</span><br><input type=number id=txlow min=1 max=300 step=any value=15 style="width:84px"></label><label id=txlengthLabel><span>Wire length ft</span><br><input type=number id=txlength min=30 max=180 step=any value=90 style="width:84px"></label><label id=txgapLabel><span>Spacing in</span><br><input type=number id=txgap min=8 max=48 step=any value=18 style="width:84px"></label><label id=txohmLabel><span>Load Ω</span><br><input type=number id=txohm min=50 max=2000 step=any value=600 style="width:84px"></label><label id=txendLabel>End B ft<br><input id=txend type=number value=15 min=1 max=300 style="width:78px"></label><div id=txshape></div></div><label>Orientation<br><select id=txmode><option value=auto>Auto · align to path</option><option value=fixed>Fixed bearing</option></select></label>
+<label><span id=txlabel>Wire axis (°)</span><br><input id=txheading required type=number min=0 max=359.9 step=0.1 style="width:82px"></label>
+<div class="bearing"><svg viewBox="-52 -52 104 104" width=106 height=106 aria-hidden=true>
+<circle r=38 fill="white" stroke="#bfced5"/><g fill="#4c697c" font-size="10" text-anchor="middle"><text y="-41">N</text><text y="49">S</text><text x="45" y="4">E</text><text x="-45" y="4">W</text></g>
+<path id=txaim d="M0 0V-36 M-4 -30L0 -36L4 -30" stroke="#db690e" fill="none" stroke-width="2.6"/>
+<path id=txwire stroke="#114366" stroke-width="3" fill="none"/><circle r="3" fill="#114366"/></svg>
+<div id=txinfo></div></div></div>
+<div class="station">
+<h3>Station 2 · Receive</h3>
+<label>Station name<br><input id=rxname maxlength=60 value="Chicago, IL"></label><br><label>Latitude, longitude<br><input id=rx size=43></label><br>
+<label>Antenna<br><select id=rxkind><option value=dipole>Horizontal half-wave dipole</option><option value=yagi3>3-element Yagi</option><option value=yagi5>5-element Yagi</option><option value=flat>T2FD · flat</option><option value=wire>Dipole · fixed wire / angled</option><option value=tilt>T2FD · tilted</option><option value=vee>T2FD · inverted V</option></select></label>
+<label><span id=rxheight>Height AGL (ft)</span><br><input required id=rxfeet type=number value=30 min=1 max=300 style="width:72px"></label><br>
+<div id=rxnec hidden style="background:#e7f5f1;padding:10px;border-radius:10px"><label id=rxlowLabel><span>Low end ft</span><br><input type=number id=rxlow min=1 max=300 step=any value=15 style="width:84px"></label><label id=rxlengthLabel><span>Wire length ft</span><br><input type=number id=rxlength min=30 max=180 step=any value=90 style="width:84px"></label><label id=rxgapLabel><span>Spacing in</span><br><input type=number id=rxgap min=8 max=48 step=any value=18 style="width:84px"></label><label id=rxohmLabel><span>Load Ω</span><br><input type=number id=rxohm min=50 max=2000 step=any value=600 style="width:84px"></label><label id=rxendLabel>End B ft<br><input id=rxend type=number value=15 min=1 max=300 style="width:78px"></label><div id=rxshape></div></div><label>Orientation<br><select id=rxmode><option value=auto>Auto · align to path</option><option value=fixed>Fixed bearing</option></select></label>
+<label><span id=rxlabel>Wire axis (°)</span><br><input id=rxheading required type=number min=0 max=359.9 step=0.1 style="width:82px"></label>
+<div class="bearing"><svg viewBox="-52 -52 104 104" width=106 height=106 aria-hidden=true>
+<circle r=38 fill="white" stroke="#bfced5"/><g fill="#4c697c" font-size="10" text-anchor="middle"><text y="-41">N</text><text y="49">S</text><text x="45" y="4">E</text><text x="-45" y="4">W</text></g>
+<path id=rxaim d="M0 0V-36 M-4 -30L0 -36L4 -30" stroke="#db690e" fill="none" stroke-width="2.6"/>
+<path id=rxwire stroke="#114366" stroke-width="3" fill="none"/><circle r="3" fill="#114366"/></svg>
+<div id=rxinfo></div></div></div>
+</div><p><b style="color:#bd5609">Orange</b> shows the short path. <b style="color:#114366">Blue</b> shows the wire or Yagi boom. Fixed bearings are clockwise from true north. Auto aligns each antenna separately. For a T2FD, measure each long wire from end to end, heights at the spacer midpoints, and bearing toward the high end for a tilt. Auto presents the wire broadside. NEC-2 runs at each entered MHz value.</p>
+<style>
+#channels{display:flex;flex-wrap:wrap;gap:6px;margin:10px 0;max-height:220px;overflow:auto}
+#channels span{background:#e6f3f5;border-radius:8px;padding:4px}
+#channels input{width:85px;padding:5px;border:1px solid transparent}
+#channels button{background:transparent;color:#204658;border:0;font-size:17px;padding:1px 5px}
+#editor button:hover{background:#12695f;color:white}
+#status{display:block;color:#a34016;font-weight:600}
+#monthly,#hour{overflow:auto}tbody th,thead th:first-child{position:sticky;left:0;background:white}td:last-child,thead th:last-child{position:sticky;right:0;background:#edf2f6}
+#count{color:#12695f}#hint{font-size:14px}
+</style>
+<div class="modebox"><label>Operating mode <select id="pointMode"></select></label> <label>Required SNR <input id="pointSnr" type=number min="-9.9" max="99.9" step="0.1" required style="width:75px"> dB-Hz</label><div id="pointInfo"></div></div><label>Year <select id=pointYear><option>2027</option><option>2028</option><option>2029</option><option>2030</option></select></label> <label>Transmitter power (W)<br><input id=watts type=number min=1 max=99999 style="width:120px"></label>
+<label>Power presets<br><select id=power></select></label>
+<label>Other station power when swapped (W)<br><input type=number id=reverse value=100 min=1 max=99999 style="width:98px"></label>
+<h2 style="margin-top:16px">Frequencies · <span id=count></span></h2>
+<p>Edit any channel in MHz or paste a list below. Use 2–30 MHz in 1 kHz steps.</p>
+<div id=channels></div>
+<input id=paste size=32 placeholder="Comma-separated channels" aria-label="New frequencies">
+<select id=units aria-label="Input units"><option>MHz</option><option>kHz</option></select>
+<button id=add>+ Add</button><button id=sort>Sort</button><button id=reset>Last calculated list</button><button id=clear>Clear list</button>
+<p id=hint></p><button id=run>Calculate</button><button id=swap>Swap stations</button><span role=status id=status></span><details><summary style="cursor:pointer">Optional settings backup ▾</summary><button id=export>Export settings</button><label id=loadLabel>Import settings <input type=file accept=".json" id=load></label></details>
+</details></section>
+
+<section id=patternBox hidden><details><summary style="cursor:pointer;font-weight:700">NEC-2 gain by frequency ▾</summary><p>Last calculation · Total gain toward the other station at three example elevation angles. VOACAP receives the complete 0–90° gain table. T2FD resistor loss is included.</p><div id=patternRows style="overflow:auto"></div></details></section><section><h2>Monthly average reliability</h2>
+<label>Clock <select id=clock></select></label>
+<label>First hour <select id=start></select></label>
+<label>Last hour <select id=end></select></label>
+<button id=all>All day</button><button id=save>Export averages</button><button id=hourly>Export hourly CSV</button>
+<p id=pointTime></p><p id=summary></p><div id=monthly></div>
+<p>Each hour counts equally. Both endpoints are included. Select the same hour twice for a scheduled net, or choose a later start than end for overnight operation. Darker green means higher reliability.</p></section>
+<section><details><summary style="cursor:pointer;font-size:18px;font-weight:700">Compare modes on this path ▾</summary>
+<p>Uses the last calculated path and the clock and hours above. The first column shows your applied mode. Choose a single hour above for a scheduled net.</p>
+<label>Channel <select id=compareFreq></select></label> <label>Comparison <select id=compareSet><option value=rm>RapidM RM6 measured</option><option value=win>Winlink HF vs RM6 and FT8</option><option value=mic>MICOM-3 FRN8527</option><option value=mil>Military test levels</option><option value=pair>RM6 vs military by rate</option></select></label> <button id=compareRun>Compare modes</button>
+<div style="margin-top:12px;padding:10px 14px;background:#eaf5f5;border-radius:8px;line-height:1.55"><b>Required signal (dB-Hz)</b> · Lower means the mode can use a weaker signal.<br><b>Predicted availability (%)</b> · Higher means the signal meets that requirement more often. <span id=compareHours></span></div><p id=compareNote></p><div id=comparison style="overflow:auto"></div>
+<style>
+#comparison td:last-child,#comparison thead th:last-child{position:static;font-weight:inherit}
+#comparison thead th{font-weight:700!important;white-space:nowrap}
+#comparison thead th:nth-child(2){background:#10324a;color:white}
+#comparison thead th small{color:inherit;display:block;opacity:.85;letter-spacing:0;font-size:12px}
+#comparison tbody th{z-index:1}
+#compareNote{font-size:13px;color:#31556b}
+</style>
+<p>These percentages describe one-way signal conditions. They do not predict the percentage of messages delivered or words understood.</p></details></section>
+<section><h2>Hourly reliability <select id=month></select></h2><p>All hours are shown. Bold values mark the highest estimate in each row.</p><div id=hour></div></section>
+<section><h2>How to read this prediction</h2><p>VOACAP method 30 estimates the percentage of days in a month when the median signal-to-noise ratio at a given hour meets the selected threshold. A low winning score still means a poor link. The model describes typical skywave conditions. Local interference, terrain, ground wave and specific solar storms can change actual results. Treat estimates below 4 MHz with extra caution.</p>
+<p id=notes></p><p id=solar></p><p>Initial frequencies are examples. Results use fixed monthly solar forecasts for the selected year. <a href="https://www.voacap.com/2023/understanding/rel.html">Reliability guide</a> · <a href="https://services.swpc.noaa.gov/json/solar-cycle/predicted-solar-cycle.json">NOAA solar outlook</a></p></section>
+</main><script>
+const sun={"2027": [81.4, 81.8, 81.6, 80.7, 79.1, 76.8, 74.2, 71.3, 68.4, 65.6, 62.9, 60.3], "2028": [57.8, 55.3, 53.1, 50.8, 48.6, 46.4, 44.3, 42.3, 40.2, 38.4, 36.5, 34.7], "2029": [32.9, 31.2, 29.7, 28.1, 26.6, 25.2, 23.8, 22.5, 21.2, 20.0, 18.8, 17.7], "2030": [16.6, 15.6, 14.7, 13.8, 12.9, 12.1, 11.3, 10.6, 9.9, 9.2, 8.6, 8.0]}
+const [c,z,sets]=[{"tx":["Denver, CO",39.74,-104.99],"rx":["Chicago, IL",41.88,-87.63],"mhz":[3.9,5.35,7.2,10.1,14.2,18.1,21.2,24.95,28.4],"year":2027,"watts":100,"feet":30,"snr":45,"noise":145,"ssn":[81.4,81.8,81.6,80.7,79.1,76.8,74.2,71.3,68.4,65.6,62.9,60.3],"zone":"America/Denver"},[-7,-7,-6,-6,-6,-6,-6,-6,-6,-6,-7,-7],{"100":[[[16,42,62,76,89,55,5,0,0],[17,42,62,75,69,38,8,0,0],[16,46,62,77,45,4,0,0,0],[23,56,71,67,15,0,0,0,0],[55,64,78,54,1,0,0,0,0],[58,69,71,27,0,0,0,0,0],[59,70,72,28,0,0,0,0,0],[60,70,82,50,0,0,0,0,0],[53,70,84,60,2,0,0,0,0],[62,75,84,46,0,0,0,0,0],[64,73,81,17,0,0,0,0,0],[64,74,60,0,0,0,0,0,0],[65,74,51,0,0,0,0,0,0],[65,73,83,5,0,0,0,0,0],[2,32,58,75,8,0,0,0,0],[0,2,41,63,81,26,0,0,0],[0,0,8,65,84,85,30,0,0],[0,0,2,54,79,92,64,9,0],[0,0,1,49,76,91,73,30,1],[0,0,1,48,80,94,92,45,3],[0,0,3,55,82,95,92,43,3],[0,0,34,70,86,96,89,36,1],[0,5,49,71,84,93,70,19,0],[2,31,58,75,87,89,52,2,0]],[[10,33,59,76,89,74,36,0,0],[17,42,62,75,84,62,36,5,0],[15,41,62,77,66,31,4,0,0],[16,47,64,79,40,2,0,0,0],[31,62,77,66,11,0,0,0,0],[57,71,83,57,1,0,0,0,0],[60,72,84,57,1,0,0,0,0],[53,70,84,62,3,0,0,0,0],[48,70,84,66,6,0,0,0,0],[64,76,86,53,0,0,0,0,0],[65,74,82,19,0,0,0,0,0],[65,75,66,1,0,0,0,0,0],[69,76,69,2,0,0,0,0,0],[53,71,81,53,0,0,0,0,0],[1,24,54,70,40,0,0,0,0],[0,1,33,62,80,44,1,0,0],[0,0,4,57,82,88,36,0,0],[0,0,1,49,77,91,63,9,0],[0,0,1,41,74,91,66,15,0],[0,0,0,11,79,93,68,19,0],[0,0,0,62,81,93,69,20,0],[0,0,3,64,85,95,69,18,0],[0,1,38,67,83,92,69,18,0],[0,22,53,73,86,92,64,9,0]],[[5,28,47,58,71,64,10,0,0],[18,34,51,62,75,51,8,0,0],[14,30,50,64,62,8,0,0,0],[9,26,49,69,20,0,0,0,0],[5,25,53,58,1,0,0,0,0],[9,36,61,55,1,0,0,0,0],[13,42,64,54,1,0,0,0,0],[18,51,68,58,1,0,0,0,0],[20,51,68,59,1,0,0,0,0],[52,64,76,49,0,0,0,0,0],[56,64,71,25,0,0,0,0,0],[60,66,71,19,0,0,0,0,0],[60,67,73,52,0,0,0,0,0],[5,35,53,71,8,0,0,0,0],[0,5,43,61,58,4,0,0,0],[0,1,26,55,73,39,2,0,0],[0,0,2,48,72,60,19,0,0],[0,0,1,10,69,62,29,1,0],[0,0,0,5,66,60,28,1,0],[0,0,0,43,69,62,32,1,0],[0,0,0,48,70,64,36,2,0],[0,0,1,57,72,66,19,0,0],[0,0,23,54,69,66,19,0,0],[0,6,37,57,70,68,19,0,0]],[[2,25,45,58,71,52,2,0,0],[14,30,49,62,75,52,9,0,0],[15,31,51,64,75,21,0,0,0],[9,25,50,68,46,1,0,0,0],[4,19,47,70,12,0,0,0,0],[5,25,54,61,10,0,0,0,0],[8,31,60,59,4,0,0,0,0],[15,47,67,61,3,0,0,0,0],[23,53,70,59,1,0,0,0,0],[53,65,76,42,0,0,0,0,0],[57,65,72,33,0,0,0,0,0],[61,67,74,51,0,0,0,0,0],[30,53,62,64,1,0,0,0,0],[2,25,50,68,21,0,0,0,0],[0,3,40,62,48,1,0,0,0],[0,0,11,63,56,4,0,0,0],[0,0,2,60,57,5,0,0,0],[0,0,0,53,59,14,0,0,0],[0,0,0,4,68,23,1,0,0],[0,0,0,48,69,33,3,0,0],[0,0,0,51,70,38,5,0,0],[0,0,1,55,70,25,0,0,0],[0,0,5,58,69,33,0,0,0],[0,4,36,57,70,46,1,0,0]],[[1,21,41,55,70,7,0,0,0],[5,26,46,61,73,31,1,0,0],[12,27,49,64,67,18,0,0,0],[9,24,50,67,56,3,0,0,0],[3,16,43,70,30,0,0,0,0],[4,19,42,70,22,0,0,0,0],[5,24,54,60,7,0,0,0,0],[15,47,67,59,2,0,0,0,0],[37,58,71,53,0,0,0,0,0],[51,59,72,18,0,0,0,0,0],[56,60,70,19,0,0,0,0,0],[56,64,71,44,0,0,0,0,0],[9,50,61,61,0,0,0,0,0],[0,20,46,69,6,0,0,0,0],[0,0,13,67,23,0,0,0,0],[0,0,7,63,24,0,0,0,0],[0,0,2,62,30,0,0,0,0],[0,0,0,57,37,2,0,0,0],[0,0,0,51,52,7,0,0,0],[0,0,0,51,53,9,0,0,0],[0,0,0,52,46,6,0,0,0],[0,0,1,56,38,1,0,0,0],[0,0,4,57,46,0,0,0,0],[0,1,12,59,60,1,0,0,0]],[[0,2,21,46,43,2,0,0,0],[1,8,23,51,53,4,0,0,0],[1,7,24,55,54,4,0,0,0],[1,6,24,59,48,1,0,0,0],[0,3,22,64,30,0,0,0,0],[0,3,23,66,10,0,0,0,0],[0,5,23,56,1,0,0,0,0],[1,13,54,51,0,0,0,0,0],[7,31,62,31,0,0,0,0,0],[24,50,66,36,0,0,0,0,0],[47,58,69,39,0,0,0,0,0],[41,58,69,52,0,0,0,0,0],[5,44,63,59,2,0,0,0,0],[0,2,10,70,20,0,0,0,0],[0,0,9,71,31,1,0,0,0],[0,0,4,64,35,1,0,0,0],[0,0,1,62,34,1,0,0,0],[0,0,0,58,31,4,0,0,0],[0,0,0,53,32,8,0,0,0],[0,0,0,50,30,8,0,0,0],[0,0,0,46,27,6,0,0,0],[0,0,0,51,24,1,0,0,0],[0,0,3,48,25,0,0,0,0],[0,0,6,53,32,0,0,0,0]],[[1,12,27,49,41,1,0,0,0],[1,11,26,52,51,3,0,0,0],[2,9,26,56,51,2,0,0,0],[1,6,24,60,39,0,0,0,0],[0,3,22,64,23,0,0,0,0],[0,3,15,66,6,0,0,0,0],[0,4,23,55,1,0,0,0,0],[1,14,55,48,0,0,0,0,0],[7,29,61,21,0,0,0,0,0],[24,41,65,20,0,0,0,0,0],[47,55,68,22,0,0,0,0,0],[52,60,71,45,0,0,0,0,0],[9,48,64,60,3,0,0,0,0],[0,3,38,72,25,0,0,0,0],[0,0,11,72,38,1,0,0,0],[0,0,6,69,40,2,0,0,0],[0,0,2,65,35,1,0,0,0],[0,0,0,60,28,3,0,0,0],[0,0,0,56,28,7,0,0,0],[0,0,0,52,27,8,0,0,0],[0,0,0,53,25,4,0,0,0],[0,0,1,53,24,0,0,0,0],[0,0,5,55,24,0,0,0,0],[0,1,9,56,31,0,0,0,0]],[[2,14,30,49,54,6,0,0,0],[5,13,29,53,57,7,0,0,0],[3,11,28,57,50,2,0,0,0],[1,6,24,61,27,0,0,0,0],[0,3,16,65,5,0,0,0,0],[0,5,28,54,0,0,0,0,0],[1,11,54,43,0,0,0,0,0],[5,26,61,25,0,0,0,0,0],[14,29,61,5,0,0,0,0,0],[28,47,54,6,0,0,0,0,0],[46,56,59,7,0,0,0,0,0],[55,60,70,26,0,0,0,0,0],[36,57,68,57,1,0,0,0,0],[1,27,55,72,18,0,0,0,0],[0,1,45,71,37,1,0,0,0],[0,0,9,67,44,3,0,0,0],[0,0,2,65,40,2,0,0,0],[0,0,1,60,30,2,0,0,0],[0,0,0,55,31,6,0,0,0],[0,0,0,49,33,6,0,0,0],[0,0,0,50,33,3,0,0,0],[0,0,1,54,33,0,0,0,0],[0,0,6,56,36,1,0,0,0],[0,4,29,51,45,2,0,0,0]],[[6,24,48,60,72,16,0,0,0],[15,33,54,67,67,14,0,0,0],[15,35,56,71,38,0,0,0,0],[15,41,59,71,3,0,0,0,0],[21,54,69,56,0,0,0,0,0],[25,56,70,56,1,0,0,0,0],[30,58,72,55,0,0,0,0,0],[49,64,75,56,0,0,0,0,0],[51,64,75,46,0,0,0,0,0],[53,64,73,8,0,0,0,0,0],[54,62,68,2,0,0,0,0,0],[58,63,72,10,0,0,0,0,0],[42,58,69,57,0,0,0,0,0],[1,24,49,69,14,0,0,0,0],[0,2,36,59,51,1,0,0,0],[0,0,5,53,59,7,0,0,0],[0,0,2,59,70,13,0,0,0],[0,0,0,52,60,18,0,0,0],[0,0,0,48,59,18,0,0,0],[0,0,0,51,68,22,1,0,0],[0,0,0,53,68,27,1,0,0],[0,0,3,61,70,12,0,0,0],[0,1,30,56,69,16,0,0,0],[0,15,42,59,71,22,0,0,0]],[[14,28,51,62,72,44,1,0,0],[16,34,55,67,66,12,0,0,0],[14,36,55,71,25,0,0,0,0],[18,48,63,61,0,0,0,0,0],[41,61,72,44,0,0,0,0,0],[41,60,71,47,0,0,0,0,0],[36,59,72,52,0,0,0,0,0],[35,60,74,58,0,0,0,0,0],[40,61,74,57,0,0,0,0,0],[53,63,75,19,0,0,0,0,0],[54,62,65,1,0,0,0,0,0],[57,63,63,0,0,0,0,0,0],[59,66,73,33,0,0,0,0,0],[5,33,53,71,12,0,0,0,0],[0,6,42,60,72,14,0,0,0],[0,1,27,56,72,53,10,0,0],[0,0,2,54,73,63,24,0,0],[0,0,1,42,69,66,39,2,0],[0,0,1,37,68,76,43,4,0],[0,0,1,53,72,77,53,10,0],[0,0,1,59,73,79,60,17,0],[0,0,23,59,75,77,52,1,0],[0,2,34,59,71,77,46,1,0],[1,19,46,62,73,71,24,0,0]],[[18,32,52,60,72,14,0,0,0],[15,33,53,67,52,1,0,0,0],[13,35,50,70,9,0,0,0,0],[21,51,64,55,0,0,0,0,0],[36,57,69,28,0,0,0,0,0],[36,54,68,32,0,0,0,0,0],[35,58,69,39,0,0,0,0,0],[33,58,72,55,0,0,0,0,0],[25,55,71,59,1,0,0,0,0],[52,65,76,43,0,0,0,0,0],[53,60,72,6,0,0,0,0,0],[55,61,57,0,0,0,0,0,0],[59,63,73,4,0,0,0,0,0],[20,48,59,62,1,0,0,0,0],[2,22,49,61,63,9,0,0,0],[0,2,32,59,73,65,28,0,0],[0,0,5,56,72,81,62,14,0],[0,0,2,47,68,80,71,40,5],[0,0,1,42,66,80,80,44,7],[0,0,1,46,70,81,81,50,11],[0,0,3,51,72,82,81,51,12],[0,0,30,61,75,82,73,21,0],[0,5,40,60,71,77,58,3,0],[3,24,50,62,72,66,12,0,0]],[[17,43,62,72,78,7,0,0,0],[15,42,60,75,53,11,0,0,0],[18,50,61,78,26,0,0,0,0],[30,58,73,59,5,0,0,0,0],[56,64,76,48,0,0,0,0,0],[58,68,79,29,0,0,0,0,0],[59,69,80,32,0,0,0,0,0],[59,69,82,53,0,0,0,0,0],[46,67,82,61,3,0,0,0,0],[57,72,83,54,0,0,0,0,0],[62,73,82,29,0,0,0,0,0],[63,72,69,2,0,0,0,0,0],[65,74,67,1,0,0,0,0,0],[67,76,84,27,0,0,0,0,0],[5,37,59,74,14,0,0,0,0],[0,5,45,63,80,27,0,0,0],[0,1,15,68,83,87,33,0,0],[0,0,5,58,79,92,68,14,0],[0,0,3,56,77,92,72,25,0],[0,0,3,58,82,94,76,35,1],[0,0,5,62,83,95,76,36,1],[0,2,48,74,87,95,72,23,0],[1,26,55,73,85,90,56,3,0],[14,40,62,75,87,61,10,0,0]]]}], $=id=>document.getElementById(id), f=c.mhz, months='Jan Feb Mar Apr May Jun Jul Aug Sep Oct Nov Dec'.split(' '),hours=Array.from({length:24},(_,i)=>i),fmt=h=>String(h).padStart(2,'0')+':00'
+function options(id,a){a.forEach((v,i)=>$(id).add(new Option(v,i)));$(id).onchange=draw}
+options('clock',civil.zones.map((s,i)=>i===6?'Local · '+s:s));$('clock').value=6;options('month',months);for(let id of ['start','end'])options(id,hours.map(fmt))
+$('tag').textContent='SKYPATH  /  VOACAP     •     '+c.year+'     /     SHORT PATH'
+$('titlePath').textContent=c.tx[0]+' → '+c.rx[0]
+$('solar').textContent='Smoothed sunspot inputs, January through December · '+c.ssn.join(' / ')
+const modes={SSB:['SSB voice · original',45],SSB38:['SSB voice · lower threshold',38],CW:['CW',19],CW24:['CW · higher threshold',24],AM:['AM voice',49],FT8:['FT8',13],FT4:['FT4',16.5],JT65A:['JT65A',9],WSPR:['WSPR beacon',3],Custom:['Custom / other data',null]}
+const categories={'Voice, CW and weak signals':Object.keys(modes).filter(k=>k!=='Custom')}
+function profile(group,key,label,n,hint){
+ modes[key]=[label,n,hint]
+ ;(categories[group]??=[]).push(key)
+}
+const winGroup='Winlink HF · planning references'
+profile(winGroup,'PACTOR-IV','PACTOR IV · maintain link',16.0,'SCS reports −20 dB in 4 kHz to maintain an existing link at the lowest speed. An initial connection or a file transfer may need more signal.')
+profile(winGroup,'VARA-HF-500','VARA HF 500 · session estimate',20.8,'One completed 307-byte session averaged −13.2 dB. Assumes a 2,500 Hz SNR reference. The waveform occupies 500 Hz. This example cannot establish minimum SNR or delivery probability.')
+// RapidM RM6 Table 16, fading paths, BER below 1e-5. Assume 3 kHz for conversion.
+const rm6Rates=[[75,-4.6],[150,-2.9],[300,0.1],[600,5.9],[1200,9.5],[2400,14.5]]
+for(const [rate,db] of rm6Rates){
+ const threshold=Math.round((db+10*Math.log10(3000))*10)/10
+ const fading=rate<=300?'5 ms / 5 Hz':'2 ms / 1 Hz'
+ profile('RapidM RM6 • measured data','RM6-'+rate,'RapidM RM6 · '+rate+' bps',threshold,
+ 'RapidM Table 16 · '+db+' dB SNR · 3 kHz reference assumed · 110A serial · long interleaver · '+fading+' · BER below 10⁻⁵. RM6 lab benchmark. Performance on a specific Sentry-H installation may differ.')
+}
+for(const [rate,db] of [[75,2],[150,5],[300,7],[600,7],[1200,11],[2400,18],[4800,27]]){
+ const fading=rate<=300?'5 ms / 5 Hz':rate===4800?'2 ms / 0.5 Hz':'2 ms / 1 Hz'
+ profile('MIL-STD-188-110B • serial tone','110B-test-'+rate,'110B serial · '+rate+' bps'+(rate===4800?' uncoded':''),db+34.8,'Table XX • '+db+' dB in 3 kHz • two fading paths, '+fading+' • BER target '+(rate===4800?'10⁻³':'10⁻⁵')+'.')
+}
+const micGroup='Motorola MICOM-3 · FRN8527'
+profile(micGroup,'FRN8527-voice','FRN8527 voice · 1200 bps proxy',modes['110B-test-1200'][1],'Planning proxy using the 1200 bps data test at 11 dB in 3 kHz. Speech intelligibility is unverified.')
+for(const r of [75,150,300,600,1200,2400,4800]){
+ const [,threshold,hint]=modes['110B-test-'+r]
+ profile(micGroup,'FRN8527-'+r,'FRN8527 data · '+r+' bps'+(r===4800?' uncoded':''),threshold,'Assumes MIL-STD-188-110B performance at this rate. '+hint)
+}
+for(const [rate,db] of [[3200,15],[4800,20],[6400,24],[8000,28],[9600,33]])
+ profile('MIL-STD-188-110B • Appendix C','110B-C-test-'+rate,'110B App C · '+rate+' bps',db+34.8,'Table C-XV • '+db+' dB in 3 kHz • ITU-R poor channel • BER target 10⁻⁵.')
+for(const [name,n] of [['700D',32.8],['700E',35.8]])
+ profile('Digital voice over SSB • illustrative','FreeDV-'+name+'-est','FreeDV '+name+' · estimate',n,'Illustrative only. Uses '+(name==='700D'?'−2':'+1')+' dB in white noise assuming a 3 kHz reference. Fast fading may prevent decoding. No equivalence to a radio’s built-in vocoder.')
+for(const [label,key] of [['MICOM-3 voice · 1200 bps','MICOM3-DV-1200'],...['TWELP','MELPe'].flatMap(codec=>(codec==='TWELP'?[300,480,600,700,1200,2400]:[600,1200,2400]).map(rate=>['Sentry-H '+codec+' · '+rate+' bps',codec+'-'+rate])),['Sentry-H / RapidM data · fitted waveform','RapidM-data'],['MICOM-3 data · fitted waveform','MICOM3-data'],['Other digital voice over SSB','DV-SSB']])
+ profile('Radio options • enter your threshold',key+'-field',label,null,'Enter a documented or measured threshold for the exact waveform, coding and rate. For voice, use intelligible speech as the test. Codec rate alone cannot set this value.')
+categories['Other']=['Custom']
+const modeText=o=>o.mode+' · '+o.snr+' dB-Hz'
+function checkMode(o){
+ if(!Object.hasOwn(modes,o.mode)||!Number.isFinite(o.snr)||o.snr< -9.9||o.snr>99.9||Math.abs(o.snr*10-Math.round(o.snr*10))>1e-6||(modes[o.mode][1]!==null&&o.snr!==modes[o.mode][1]))throw Error('Enter a threshold from −9.9 to 99.9 dB-Hz in 0.1 steps or choose a preset.')
+ return {mode:o.mode,snr:o.snr}
+}
+function readMode(id){return checkMode({mode:$(id+'Mode').value,snr:$(id+'Snr').valueAsNumber})}
+function putMode(id,o){displayMode(id,checkMode(o))}
+function displayMode(id,{mode,snr}){
+ const input=$(id+'Snr'),[label,n,hint]=modes[mode]
+ $(id+'Mode').value=mode;input.value=snr??'';input.readOnly=n!==null
+ $(id+'Convert').hidden=n!==null
+ for(const suffix of ['Db','Bw'])$(id+suffix).value=''
+ $(id+'Feedback').textContent=''
+ $(id+'Info').textContent=(hint|| (mode==='Custom'?'Enter the required signal level in dB-Hz or convert below.':['FT8','FT4','JT65A','WSPR'].includes(mode)?'Approximate threshold. Decoding also depends on timing, interference and fading.':'CW uses a narrow filter and a keyed tone. SSB speech needs more signal. The 19 and 45 dB-Hz presets differ by 26 dB.'))+(mode.startsWith('110B')?' Lab test level only. VOACAP checks signal level, without simulating fading tests, errors or message delivery.':'')
+}
+c.mode='SSB'
+for(const id of ['point','map','net']){
+ const field=$(id+'Mode'),input=$(id+'Snr')
+ for(const [label,keys] of Object.entries(categories)){
+  const group=document.createElement('optgroup');group.label=label
+  for(const key of keys){const [name,n]=modes[key];group.append(new Option(name+(n===null?' · enter SNR':' · '+n+' dB-Hz'),key))}
+  field.append(group)
+ }
+ const box=document.createElement('div')
+ box.innerHTML='<div id="'+id+'Convert"><label>SNR (dB) <input type=number step=any id="'+id+'Db"></label> <label>Reference bandwidth (Hz) <input type=number step=any id="'+id+'Bw"></label> <button type=button id="'+id+'Apply">Convert & apply</button> <span role=status id="'+id+'Feedback"></span></div><details><summary style="cursor:pointer;font-weight:700">Which mode matches my radio?</summary><p><b>Winlink HF</b> • PACTOR IV models an established link. VARA HF 500 models a reported session average. Neither estimates the probability of delivery. See START-HERE.txt for sources and assumptions.</p><p><b>MICOM-3</b> • The optional FRN8525/27 vocoder uses 1200 bps. For FRN8526/27 data match the configured waveform and speed. A 1200 bps data test cannot predict speech quality.</p><p><b>Codan Sentry-H</b> • Check installed TWELP or MELPe options at both ends. For data, match the waveform, rate and interleaver. RapidM RM6 presets use measured 110A serial results as a planning reference. The installed Codan modem may differ. <a href="https://www.rapidm.com/standard-hf-waveform-performances/" target="_blank" rel="noopener noreferrer">RapidM Table 16</a>. Use a 110B test only for a matching configuration. Appendix C and legacy 4800 are different.</p><p><b>Digital voice</b> • A vocoder compresses speech. A modem carries those bits over the SSB channel. Decoding can drop out abruptly. FreeDV is an independent example. Check equipment compatibility and CAP authorization separately.</p><p><b>Field calibration</b> • Use repeated trials at a fixed rate. Record readable words or complete messages separately, with SNR and its reference bandwidth. Use the SNR needed for your chosen success criterion. Add 10 log₁₀(bandwidth in Hz) to get dB-Hz. Use the instrument’s noise reference, never an uncalibrated signal bar. Save the calculated settings for reuse. See START-HERE.txt for test conditions.</p></details>'
+ $(id+'Info').after(box)
+ putMode(id,c)
+ field.onchange=()=>{let mode=field.value;displayMode(id,{mode,snr:modes[mode][1]});if(!input.readOnly)input.focus()}
+ $(id+'Apply').onclick=()=>{
+  if(input.disabled||input.readOnly)return
+  const db=$(id+'Db').valueAsNumber,bw=$(id+'Bw').valueAsNumber,out=$(id+'Feedback'),n=Math.round(10*(db+10*Math.log10(bw)))/10
+  if(!(bw>0&&n>=-9.9&&n<=99.9)){out.textContent='Check dB and positive bandwidth. Result must be −9.9 to 99.9 dB-Hz.';return}
+  input.value=n;input.dispatchEvent(new Event('input',{bubbles:true}));out.textContent='Applied '+n+' dB-Hz. Recalculate to update results.'
+ }
+ input.addEventListener('input',()=>$(id+'Feedback').textContent='')
+}
+const defaults=JSON.parse(JSON.stringify(c))
+for(const k of ['tx','rx'])$(k).value=c[k].slice(1).join(', ')
+$('watts').value=c.watts
+const presets=[...new Set([5,10,20,25,30,40,50,60,75,80,90,100,120,125,150,200,250,300,400,500,600,750,1000,1500,c.watts])].sort((a,b)=>a-b)
+$('power').add(new Option('Custom',''))
+for(let v of presets)$('power').add(new Option(v+' W',v))
+$('power').value=c.watts
+$('hint').textContent='Calculate runs all 12 months locally. Only the transmitting station’s power applies. Swap stations to model the return path.'
+$('editor').open=true
+const types={wire:'Dipole · fixed wire',dipole:'Dipole',yagi3:'3-el Yagi',yagi5:'5-el Yagi',flat:'T2FD flat',tilt:'T2FD tilted',vee:'T2FD inverted V'}
+const isT=k=>['flat','tilt','vee','wire'].includes(k)
+const extra={end:15,low:15,length:90,gap:18,ohm:600}
+function geom(a){
+ if(!isT(a.kind))return ''
+ if(a.kind==='wire'){
+ if(!(a.length>=30&&a.length<=180&&a.end>=1&&a.low>=1&&a.end<=300&&a.low<=300&&Math.max(Math.abs(a.end-a.feet),Math.abs(a.low-a.feet))<a.length*.48))throw Error('Check wire length (30–180 ft) and both end heights. Rise must be below 48% of length.')
+ return 'Equal arms · Bearing points to end B · Heights above ground'
+ }
+ let d=a.kind==='flat'?0:a.feet-a.low
+ if(!(a.length>=30&&a.length<=180&&a.gap>=8&&a.gap<=48&&a.ohm>=50&&a.ohm<=2000))throw Error('T2FD needs 30–180 ft of wire per side, 8–48 in spacing and 50–2000 Ω.')
+ if((a.kind==='flat'?a.feet:a.low)<1+a.gap/24)throw Error('Raise the bottom wire to at least 1 ft.')
+ const v=a.kind==='vee'
+ if(a.kind!=='flat'&&!(d>0&&d<=a.length*(v?.4:.9)))throw Error('Raise the top above the ends. Maximum rise is '+(v?'40':'90')+'% of wire length.')
+ const bridge=v?a.length/Math.max(41,2*Math.floor(a.length/2/Math.min(1,a.gap/12)+.5)+1):0
+ const w=a.length-bridge,r=d*(v?2:1)/w,ang=Math.asin(r)*180/Math.PI
+ return 'Span '+(bridge+w*Math.sqrt(1-r*r)).toFixed(1)+' ft'+(v?' · V angle '+(180-2*ang).toFixed(1)+'°':d?' · Tilt '+ang.toFixed(1)+'°':' · Level')+' · Fixed wire dimensions'
+}
+const hLabel=t=>t==='wire'?'Center ft':t==='vee'?'Apex ft':t==='tilt'?'High end ft':'Height AGL (ft)'
+const sides=['tx','rx']
+const site=k=>$(k).value.trim().split(/[,\s]+/).map(Number)
+function bearing(a,b){
+ const r=Math.PI/180,x=a[0]*r,y=b[0]*r,t=(b[1]-a[1])*r
+ return (360+Math.atan2(Math.sin(t)*Math.cos(y),Math.cos(x)*Math.sin(y)-Math.sin(x)*Math.cos(y)*Math.cos(t))/r)%360
+}
+const deg=v=>(Math.round(v*10)/10%360).toFixed(1)+'°'
+const autoDir=(b,dip)=>dip?(b+90)%180:b
+function preview(){
+ for(let k of sides){
+ const el=s=>$(k+s),b=bearing(site(k),site(k==='tx'?'rx':'tx')),kind=el('kind').value,dip=kind==='dipole'||isT(kind),auto=el('mode').value==='auto',input=el('heading')
+ el('height').textContent=hLabel(kind)
+ el('nec').hidden=!isT(kind)
+ el('lowLabel').style.display=kind==='flat'?'none':'inline-block'
+ el('endLabel').style.display=kind==='wire'?'inline-block':'none'
+ for(let f of ['gap','ohm'])el(f+'Label').style.display=kind==='wire'?'none':'inline-block'
+ el('lowLabel').firstChild.textContent=kind==='wire'?'End A ft':kind==='vee'?'Both ends ft':'Low end ft'
+ try{el('shape').textContent=geom(antenna(k))}catch(err){el('shape').textContent=err.message}
+ el('label').textContent=kind==='wire'?'End B (°)':kind==='tilt'?'High end (°)':dip?'Wire axis (°)':'Forward (°)'
+ input.readOnly=auto
+ if(auto)input.value=isFinite(b)?(Math.round(autoDir(b,dip)*10)/10%360).toFixed(1):''
+ if(!isFinite(b)||!input.value||!input.checkValidity()){el('info').textContent='Check coordinates and orientation.';continue}
+ const angle=+input.value
+ el('aim').setAttribute('transform','rotate('+b+')')
+ el('wire').setAttribute('transform','rotate('+angle+')')
+ el('wire').setAttribute('d',kind==='tilt'?'M0 28V-28 M-5 -21L0 -28L5 -21':dip?'M0 -28V28':'M0 22V-26 M-22 18H22 M-18 2H18 M-14 -12H14 M-5 -21L0 -27L5 -21')
+ el('info').textContent='Path '+deg(b)+' true  •  '+(dip?'Wire '+deg(angle)+' / '+deg(angle+180)+'  •  Broadside '+deg(angle+90)+' / '+deg(angle+270):'Forward '+deg(angle)+'  •  '+deg(Math.abs((angle-b+540)%360-180))+' off path')
+ }
+}
+function antenna(k){return {...(isT($(k+'kind').value)?Object.fromEntries(Object.keys(extra).map(n=>[n,+$(k+n).value])):{}),kind:$(k+'kind').value,manual:$(k+'mode').value==='fixed',heading:+$(k+'heading').value,feet:+$(k+'feet').value}}
+function setAnt(k,a){
+ for(let n in extra)$(k+n).value=a[n]??extra[n]
+ $(k+'kind').value=a.kind;$(k+'mode').value=a.manual?'fixed':'auto';$(k+'heading').value=a.heading||0;$(k+'feet').value=a.feet
+}
+function desc(a){if(a.kind==='wire')return 'Dipole '+a.length+' ft · A/center/B '+[a.low,a.feet,a.end].join('/')+' ft · '+(a.manual?'B '+deg(a.heading):'auto');if(isT(a.kind))return types[a.kind]+' · '+a.length+' ft / '+a.gap+' in / '+a.ohm+' Ω · '+(a.kind==='flat'?a.feet:a.low+'–'+a.feet)+' ft · '+(a.manual?(a.kind==='tilt'?'high end ':'wire ')+deg(a.heading):'auto broadside')
+return types[a.kind]+' at '+a.feet+' ft · '+(a.manual?(a.kind==='dipole'?'wire ':'beam ')+deg(a.heading):'auto')}
+function notes(){
+ $('notes').textContent='TX '+c.tx.slice(1).join(', ')+' → RX '+c.rx.slice(1).join(', ')+'. Coordinates rounded to 0.01°. Minimum elevation 3°. Noise at 3 MHz is −145 dBW. T2FD and fixed wire geometry stay constant. The half-wave dipole scales with wavelength. The Yagis use generic wavelength-scaled geometry. Actual matching, feed loss and individual antenna patterns may differ. Clock offsets use the 15th of each month.'
+}
+for(let k of sides){
+ for(let suffix of ['','kind','mode','heading','feet',...Object.keys(extra)])$(k+suffix).addEventListener('input',preview)
+ for(let suffix of ['kind','mode'])$(k+suffix).addEventListener('change',preview)
+}
+preview();c.send=antenna('tx');c.receive=antenna('rx');notes()
+$('swap').onclick=()=>{
+ [$('txname').value,$('rxname').value]=[$('rxname').value,$('txname').value]
+ const a=antenna('tx'),b=antenna('rx'),t=$('tx').value
+ $('tx').value=$('rx').value;$('rx').value=t;const w=$('watts').value;$('watts').value=$('reverse').value;$('reverse').value=w;$('watts').oninput();setAnt('tx',b);setAnt('rx',a);preview();dirty()
+}
+
+const inputs=()=>Array.from($('channels').querySelectorAll('input'))
+const values=()=>inputs().map(el=>Number(el.value))
+let pointReady=true,pointVersion=0,pointTimer,pointOrigin='Example setup',preferredMHz
+function publishPoint(){window.dispatchEvent(new Event('hf-result'))}
+function pointStatus(message,kind='pending'){
+ $('status').className=kind;$('status').textContent=message
+ if(!pointReady)$('spec').textContent=message
+ publishPoint()
+}
+function clearPoint(){
+ pointReady=false;clearTimeout(pointTimer);pointVersion++
+ if($('compareFreq').value!=='')preferredMHz=c.mhz[+$('compareFreq').value]
+ comparisonKey='';compareCache.clear()
+ for(const key of ['monthly','hour','summary','comparison','compareFreq','compareHours','compareNote','patternRows','solar','notes','pointTime'])$(key).replaceChildren()
+ for(const key of ['save','hourly','compareRun','compareSet','compareFreq'])$(key).disabled=true
+ $('patternBox').hidden=true;$('titlePath').textContent=[$('txname').value||'TX',$('rxname').value||'RX'].join(' → ')
+ $('tag').textContent='POINT-TO-POINT  /  '+pointOrigin
+ $('run').disabled=false;$('run').textContent='Calculate'
+}
+function dirty(origin='Edited setup'){
+ pointOrigin=origin
+ clearPoint()
+ if($('paste').value.trim()){pointStatus('Use Add or Enter to include the new channels.');return}
+ if(!values().length){pointStatus('Enter at least one channel.');return}
+ pointStatus('Updating the current path…')
+ pointTimer=setTimeout(()=>apply(),550)
+}
+function count(){$('count').textContent=$('channels').childElementCount+' channels'}
+function append(x){
+ let box=document.createElement('span'),el=document.createElement('input'),btn=document.createElement('button')
+ el.type='number';el.min=2;el.max=30;el.step=.001;el.value=x;el.setAttribute('aria-label','Channel MHz');btn.textContent='×';btn.title='Remove frequency';btn.onclick=()=>{box.remove();count();dirty()}
+ box.append(el,' MHz',btn);$('channels').append(box);return el
+}
+function fill(xs){$('channels').replaceChildren();xs.forEach(append);count()}
+fill(c.mhz)
+$('editor').oninput=e=>{if(!['power','units','pointDb','pointBw','load'].includes(e.target.id))dirty()}
+$('watts').oninput=()=>{$('power').value=presets.includes(+$('watts').value)?$('watts').value:''}
+$('power').onchange=()=>{if(!$('power').value){$('watts').select();return}$('watts').value=$('power').value;dirty()}
+const valid=x=>x>=2&&x<=30&&Number(x.toFixed(3))===x
+function add(){
+ let raw=$('paste').value.trim()
+ if(!raw){append('').focus();count();dirty();return}
+ let list=raw.split(/[,;\s]+/).filter(Boolean).map(x=>Number(x)/($('units').value==='kHz'?1000:1))
+ if(!list.length||!list.every(valid))throw Error('Use 2–30 MHz or 2000–30000 kHz, in whole kHz steps.')
+ let seen=new Set(values()),skip=0
+ for(let x of list){if(seen.has(x))skip++;else{append(x);seen.add(x)}}
+ count();$('paste').value='';dirty();if(skip)$('status').textContent+=' Skipped '+skip+' duplicates.'
+}
+$('add').onclick=()=>{try{add()}catch(e){pointStatus(e.message,'error')}}
+$('paste').onkeydown=e=>{if(e.key==='Enter')$('add').click()}
+$('sort').onclick=()=>{fill(values().sort((a,b)=>a-b));dirty()}
+$('reset').onclick=()=>{fill(c.mhz);$('paste').value='';dirty()}
+$('clear').onclick=()=>{fill([]);$('paste').value='';dirty()}
+$('load').onchange=async()=>{
+ try{
+ let v=JSON.parse(await $('load').files[0].text())
+ if(!Array.isArray(v.mhz)||!v.mhz.every(valid)||!Array.isArray(v.tx)||!Array.isArray(v.rx))throw Error()
+ for(let k of ['tx','rx']){$(k).value=v[k].slice(-2).join(', ');$(k+'name').value=v[k][0]}
+ putMode('point',v.mode?v:{mode:'SSB',snr:45});$('pointYear').value=sun[v.year]?v.year:2027;$('watts').value=v.watts;$('reverse').value=v.reverse||v.watts
+ const fallback={kind:'dipole',feet:v.feet||30}
+ setAnt('tx',v.send||fallback);setAnt('rx',v.receive||fallback);preview()
+ $('watts').oninput();fill(v.mhz);$('paste').value='';dirty('Imported setup')
+ }catch(e){$('status').textContent='Could not load settings.'}
+}
+let active=c.watts, indices=c.mhz.map((v,i)=>i)
+$('export').onclick=()=>apply(true)
+$('run').onclick=()=>apply()
+function pointInput(){
+if($('paste').value.trim())add()
+const nums=k=>$(k).value.trim().split(/[,\s]+/).map(Number)
+const q={...readMode('point'),year:+$('pointYear').value,ssn:sun[$('pointYear').value],tx:nums('tx'),rx:nums('rx'),mhz:values(),watts:+$('watts').value,send:antenna('tx'),receive:antenna('rx'),reverse:+$('reverse').value}
+geom(q.send);geom(q.receive)
+for(const v of [q.tx,q.rx])if(v.length!==2||!(Math.abs(v[0])<=90&&Math.abs(v[1])<=180))throw Error('Check latitude and longitude.')
+if(q.tx.every((x,i)=>x.toFixed(2)===q.rx[i].toFixed(2)))throw Error('Choose distinct locations.')
+if(!q.mhz.length||new Set(q.mhz).size!==q.mhz.length||!q.mhz.every(valid))throw Error('Enter at least one unique channel. Remove duplicates and blanks. Use 2–30 MHz with up to three decimal places.')
+if(!q.watts||!q.reverse||!$('watts').checkValidity()||!$('reverse').checkValidity())throw Error('Use whole watts from 1 to 99,999.')
+for(let k of sides)if(!$(k+'feet').checkValidity()||!$(k+'heading').checkValidity()||!$(k+'kind').value)throw Error('Check height (1–300 ft) and orientation (0–359.9°).')
+return q
+}
+async function apply(save=false){
+if(!save&&$('run').disabled)return
+let version=pointVersion
+try{
+const q=pointInput()
+version=pointVersion
+if(save){
+for(let k of ['tx','rx'])q[k]=[$(k+'name').value,...q[k]]
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([JSON.stringify({...c,...q},null,2)]));a.download='path.json';a.click();$('status').textContent='Settings saved.';return}
+clearPoint();version=pointVersion
+$('run').disabled=true;$('run').textContent='Calculating…';pointStatus('Calculating all 12 months…')
+const resp=await atlasRequest('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)})
+if(!resp.ok)throw Error((await resp.text()).slice(0,600))
+const result=await resp.json()
+if(version!==pointVersion)return
+let gainRows
+if(isT(q.send.kind)||isT(q.receive.kind)){
+ const resp2=await atlasRequest('/gain',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(q)}).catch(()=>null)
+ if(resp2?.ok){
+ let data=await resp2.json()
+ gainRows='<table><tr><th>MHz</th><th>Station</th><th>10° dBi</th><th>30° dBi</th><th>70° dBi</th></tr>'+data.map(r=>'<tr>'+r.map(v=>'<td>'+v+'</td>').join('')+'</tr>').join('')+'</table>'
+
+ }
+}
+
+if(version!==pointVersion)return
+if(result.length!==12||result.some(month=>month.length!==24||month.some(row=>row.length!==q.mhz.length)))throw Error('Incomplete path results. Recalculate.')
+
+for(let k of ['tx','rx'])c[k]=[$(k+'name').value||(q[k].join()===defaults[k].slice(1).join()?defaults[k][0]:q[k].map(v=>v.toFixed(4)).join(', ')),...q[k]]
+c.mode=q.mode;c.snr=q.snr;c.year=q.year;c.ssn=sun[q.year];$('solar').textContent='Smoothed sunspot inputs, January through December · '+c.ssn.join(' / ');$('tag').textContent='SKYPATH  /  VOACAP     •     '+c.year+'     /     SHORT PATH'
+c.watts=active=q.watts;c.mhz=q.mhz;c.send=q.send;c.receive=q.receive
+indices=c.mhz.map((v,i)=>i)
+for(let key of Object.keys(sets))delete sets[key]
+sets[active]=result;
+$('patternBox').hidden=true
+if(gainRows){$('patternRows').innerHTML=gainRows;$('patternBox').hidden=false}
+pointReady=true
+for(const key of ['save','hourly','compareRun','compareSet','compareFreq','reset'])$(key).disabled=false
+window.dispatchEvent(new Event("hf-result"))
+$('titlePath').textContent=c.tx[0]+' → '+c.rx[0]
+notes()
+draw()
+$('status').className='ok';$('status').textContent='Updated all 12 months • '+active+' W • '+c.mhz.length+' frequencies'
+return true
+}catch(e){
+ if(version!==pointVersion&&!save)return
+ if(!save)clearPoint()
+ pointStatus(e.message==='Failed to fetch'?'Reopen SkyPath in a current desktop browser.':e.message,'error')
+ return false
+}finally{if(!save&&version===pointVersion){$('run').disabled=false;$('run').textContent='Calculate'}}
+}
+const compareCache=new Map()
+let comparisonKey=''
+function compareModes(chosen){
+ if(!pointReady)return
+ const version=pointVersion
+ const q={tx:c.tx.slice(1),rx:c.rx.slice(1),send:c.send,receive:c.receive,watts:active,mhz:c.mhz,year:c.year}
+ const key=JSON.stringify(q)
+ if(key!==comparisonKey){comparisonKey=key;compareCache.clear()}
+ compareCache.set(c.snr,sets[active])
+ const channel=$('compareFreq'),output=$('comparison'),button=$('compareRun')
+ const previous=channel.value===''?preferredMHz:c.mhz[+channel.value]
+ channel.replaceChildren(...indices.map(i=>new Option(c.mhz[i]+' MHz',i)))
+ if(c.mhz.includes(previous))channel.value=c.mhz.indexOf(previous)
+ $('compareHours').textContent=chosen.length===1?'Each cell estimates the share of days meeting the target at your selected hour.':'Each cell averages the predicted share of days meeting the target at each of the '+chosen.length+' selected hours. Set the same first and last hour to evaluate a scheduled net.'
+ const picker=$('compareSet'),view=picker.value
+ const rm=rm6Rates.map(([r])=>'RM6-'+r)
+ const group=view==='win'?[...categories[winGroup],'RM6-75','RM6-300','FT8']:view==='mic'?categories[micGroup]:view==='pair'?rm6Rates.flatMap(([r])=>['RM6-'+r,'110B-test-'+r]):view==='mil'?['CW','CW24','FreeDV-700D-est','110B-test-75','110B-test-1200','110B-C-test-3200']:['CW','FreeDV-700D-est',...rm]
+ const list=[...new Set([c.mode,'SSB',...group])]
+ const heading=k=>k==='PACTOR-IV'?'PACTOR IV<br>Hold link':k==='VARA-HF-500'?'VARA HF 500<br>Session estimate':k.startsWith('FRN8527-')?'FRN8527<br>'+(k.endsWith('voice')?'Voice proxy':k.slice(8)+' bps'):k.startsWith('RM6-')?'RM6<br>'+k.slice(4)+' bps':k.startsWith('110B')?'110B'+(k.includes('-C-')?' App C':'')+'<br>'+k.split('-').at(-1)+' bps':k==='FreeDV-700D-est'?'FreeDV<br>700D est.':k
+ $('compareNote').textContent=(view==='win'?'PACTOR IV uses a link maintenance limit. VARA HF 500 uses one session average. RM6 uses lab error criteria and FT8 uses a decode estimate. Compare signal availability only.':view==='mic'?'FRN8527 assumes 110B Table XX. Voice uses the 1200 bps data threshold as a proxy.':view==='mil'?'110B uses military conformance test levels.':'RM6 uses RapidM Table 16 measurements with an assumed 3 kHz reference. '+(view==='pair'?'Each rate pairs the RM6 measurement with the 110B test level. ':'')+'These are reference values for planning, not verified Codan thresholds.')+' Dark blue marks your applied mode.'
+ picker.onchange=()=>{compareModes(chosen);if(!output.querySelector('table'))button.click()}
+ const level=k=>k===c.mode?c.snr:modes[k][1]
+ function render(){
+  const j=+channel.value
+  if(!channel.value||!list.every(k=>compareCache.has(level(k)))){output.replaceChildren();return}
+  const rows=months.map((name,i)=>{
+   const offset=civil.clock(c.year,i,+$('clock').value).delta
+   return '<tr><th>'+name+'</th>'+list.map(k=>{
+    const data=compareCache.get(level(k))[i]
+    const x=chosen.reduce((sum,h)=>sum+data[(h+24-offset)%24][j],0)/chosen.length
+    return '<td style="background:hsl(168 46% '+(97-.69*x)+'%);color:'+(x>60?'white':'#10324a')+'">'+x.toFixed(1)+'%</td>'
+   }).join('')+'</tr>'
+  })
+  output.innerHTML='<p>'+$('summary').textContent+' · '+civil.clock(c.year,+$('month').value,+$('clock').value).both(+$('start').value)+' – '+civil.clock(c.year,+$('month').value,+$('clock').value).both(+$('end').value)+'</p><table><thead><tr><th>Required<br>dB-Hz</th>'+list.map(k=>'<th title="'+modes[k][0]+'">'+heading(k)+'<small>'+level(k).toFixed(1)+'</small></th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'
+ }
+ channel.onchange=render;render()
+ button.onclick=async()=>{
+  button.disabled=picker.disabled=true
+  try{
+   for(const k of list){
+    const snr=level(k)
+    if(compareCache.has(snr))continue
+    output.textContent='Calculating '+k+'…'
+    const res=await atlasRequest('/run',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({...q,snr})})
+    if(!res.ok)throw Error('Calculation failed. Check the local planner and retry.')
+    const data=await res.json()
+    if(version!==pointVersion||comparisonKey!==key)return
+    compareCache.set(snr,data)
+   }
+   channel.onchange()
+  }catch(e){if(version===pointVersion)output.textContent=e.message}finally{if(version===pointVersion)button.disabled=picker.disabled=false}
+ }
+}
+let csv
+function draw(){
+if(!pointReady)return
+const f=indices.map(i=>c.mhz[i]),d=sets[active]
+$('spec').textContent=active+' W · '+modeText(c)+'   •   TX '+desc(c.send)+'   →   RX '+desc(c.receive)+'   •   '+f.length+' channels'
+const s=+$('start').value,e=+$('end').value,chosen=hours.filter(h=>(h-s+24)%24<=(e-s+24)%24),m=+$('month').value
+const tc=civil.clock(c.year,m,+$('clock').value)
+tc.relabel('start','end')
+$('pointTime').textContent='Zulu conversions shown for '+months[m]+' '+c.year+' (15th). Each monthly row uses its own offset.'
+const local=(i,h)=>{let r=d[i][(h+24-civil.clock(c.year,i,+$('clock').value).delta)%24];return indices.map(j=>r[j])}
+const sums=months.map((_,i)=>{let a=chosen.map(h=>local(i,h));return f.map((_,k)=>a.reduce((n,r)=>n+r[k],0))})
+const best=r=>Math.max(...r)===0?'None':f.filter((_,k)=>r[k]===Math.max(...r)).join(' / ')
+function table(labels,rows,n){
+return '<table><thead><tr><th>'+(labels===months?'Month':'Hour')+'</th>'+f.map(v=>'<th>'+v+' MHz</th>').join('')+'<th>Best MHz</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><th>'+labels[i]+'</th>'+r.map(v=>{let x=v/n;return '<td style="background:hsl(168 46% '+(97-.69*x)+'%);color:'+(x>60?'white':'#10324a')+';font-weight:'+(v&&v===Math.max(...r)?800:400)+'">'+x.toFixed(labels===months?1:0)+'%</td>'}).join('')+'<td>'+best(r)+'</td></tr>').join('')+'</tbody></table>'}
+let n=chosen.length
+$('summary').textContent=modeText(c)+' • '+active+' W • '+n+' hour'+(n===1?'':'s')+' per month • '+$('clock').selectedOptions[0].text
+compareModes(chosen);$('monthly').innerHTML=table(months,sums,n)
+$('hour').innerHTML=table(hours.map(tc.both),hours.map(h=>local(m,h)),1)
+civil.markHours($('hour'),tc)
+csv=[['Year','Mode','Required SNR dB-Hz','Month','Watts','TX antenna','RX antenna','Clock','First','Last','First Zulu','Last Zulu',...f.map(x=>x+' MHz REL %'),'Best MHz'],...sums.map((r,i)=>[c.year,c.mode,c.snr,months[i],active,desc(c.send),desc(c.receive),$('clock').selectedOptions[0].text,...['loc','zulu'].flatMap(k=>[s,e].map(t=>civil.clock(c.year,i,+$('clock').value)[k](t))),...r.map(x=>(x/n).toFixed(1)),best(r)])].map(r=>r.join(',')).join('\n')
+}
+$('save').onclick=()=>{let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([csv],{type:'text/csv'}));a.download='Monthly-'+c.mode+'-'+c.snr+'dBHz-'+active+'W.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)}
+$('hourly').onclick=()=>{
+const rows=[['Year','Mode','Required SNR dB-Hz','Month','UTC hour','Local PC','Mountain hour','Eastern hour','Watts','TX antenna','RX antenna',...c.mhz.map(x=>x+' MHz REL %')]]
+sets[active].forEach((day,i)=>day.forEach((r,h)=>rows.push([c.year,c.mode,c.snr,months[i],h,civil.clock(c.year,i).loc(civil.clock(c.year,i).local(h)),(h+z[i]+24)%24,(h+z[i]+26)%24,active,desc(c.send),desc(c.receive),...r])))
+let a=document.createElement('a');a.href=URL.createObjectURL(new Blob([rows.map(r=>r.join(',')).join('\n')],{type:'text/csv'}));a.download='Hourly-'+c.mode+'-'+c.snr+'dBHz-'+active+'W.csv';a.click();setTimeout(()=>URL.revokeObjectURL(a.href),1000)
+}
+$('all').onclick=()=>{$('start').value=0;$('end').value=23;draw()};$('all').click()
+$('tag').textContent='POINT-TO-POINT  /  Example setup'
+function awaitLocalPoint(){
+ pointOrigin='Local default locked'
+ fill([]);clearPoint();$('reset').disabled=true
+ pointStatus('Unlock your local default or enter channels for a new path.')
+}
+</script><script src="web/leaflet.js"></script><script src="web/topo.js"></script><script src="web/atlas.js"></script><script src="web/overlay.js"></script><script src="web/area.js"></script><script src="web/net.js"></script><script src="web/defaults.js"></script><script src="web/site.js"></script></html>
