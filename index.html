@@ -59,7 +59,8 @@ nav .on,#area .on,#area .primary{background:#08665e;border-color:#08665e;color:w
 #area #txTable tr[data-model=yes] select[data-field=model]{color:#075e54;border-color:#55998c}
 #area #txTable :disabled{background:#e2e8eb;border-color:#d8e0e4;color:#697983;opacity:1;cursor:not-allowed}
 #area #txTable button{padding:4px 5px;font-weight:600;margin:0 1px}
-#txTable small{letter-spacing:normal;display:block;font:600 10px system-ui;color:#486476;margin-top:2px}
+#area #txTable .pin{display:inline-block;width:24px;height:24px;box-sizing:content-box;vertical-align:middle;margin-right:6px;letter-spacing:normal}
+#area #txTable input[data-field=name]{vertical-align:middle}
 #area .pin.excluded{background:white;border-color:#697c89;color:#495c69;line-height:20px}
 #pinTools{margin:6px 0;font-size:13px;color:#145d55}
 #area #mapPrompt{flex:1;min-width:145px}
@@ -223,7 +224,7 @@ const reliabilityScale=(()=>{
 <div class=row><label>Live area ranking <select id=areaRank><option value=reach>Coverage at target</option><option value=low>Consistency · 10th percentile</option><option value=multi>Redundancy · 2+ TX at target</option><option value=mean>Mean reliability</option></select></label><span class=tip>Uses the target below. Close cell details for the full grid.</span></div><details id=setup><summary>Coverage setup · transmitters, receiver, channels and grid</summary>
 <h3>Transmitting stations · <span id=activeCount></span></h3>
 <div class=row><button class=primary id=addSite>+ Add station</button><button id=addSiteMap>Add on map</button><button id=allTx>Model all</button><button id=copyPoint>Refresh from point-to-point</button><button id=copyNet>Replace list from Network Planner</button><button id=mtNet>Montana 5-site example</button></div>
-<p class=sub>Only rows marked <b>Yes</b> are calculated. Gray pins are excluded. Drag a pin or use Place to move a station. Linked rows sync with Point-to-Point.</p>
+<p class=sub>Only rows marked <b>Yes</b> are calculated. Gray pins are excluded. Drag a pin or use Place to move a station. Hover over a station icon to check whether it syncs with Point-to-Point.</p>
 <div id=stationScroll tabindex="0" role=region aria-label="Transmitting stations">
 <table id=txTable aria-label="Area transmitters"><thead><tr>
 <th>Station</th><th>Model</th><th>Latitude, longitude</th><th>Watts</th><th>Antenna</th><th>Height<br>ft</th><th>Low / A<br>ft</th><th>End B<br>ft</th><th>Length<br>ft</th><th>Gap<br>in</th><th>Load<br>Ω</th><th>Aim</th><th>True °</th><th>Actions</th>

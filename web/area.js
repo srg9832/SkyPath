@@ -261,6 +261,9 @@ function clickMap(e){
  inspect(center(pack,i),i)
 }
 function config(a){return {...a}}
+function stationIcon(index){
+ return {className:index<0?'pin excluded':'pin',html:index<0?'–':String(index+1),iconSize:[24,24]}
+}
 function edit(){
  if(mode==='place'&&!sites.includes(tool))useTool('inspect')
  el('stations').replaceChildren();el('rxModel').replaceChildren()
@@ -289,7 +292,11 @@ function edit(){
   sites.forEach((s,i)=>{
    const row=el('stations').rows[i],yes=s.enabled!==false
    row.dataset.model=yes?'yes':'no'
-   row.querySelector('small').textContent=(yes?'Pin '+(active.indexOf(s)+1):'Off')+(s.pointSlot!=null?' · Linked':'')
+   const badge=row.querySelector('[role=img]'),icon=stationIcon(active.indexOf(s))
+   badge.className=icon.className
+   badge.textContent=icon.html
+   badge.title=(yes?'Map pin '+icon.html:'Excluded from model')+(s.pointSlot!=null?' · Linked to Point-to-Point':'')
+   badge.setAttribute('aria-label',badge.title)
   })
  }
  sites.forEach((s,i)=>{
@@ -312,7 +319,7 @@ function edit(){
   }
   const name=control('name',s.name,v=>{s.name=v.trim()||'TX '+(i+1);name.value=s.name})
   name.maxLength=60
-  name.after(document.createElement('small'))
+  const badge=document.createElement('span');badge.setAttribute('role','img');name.before(badge)
   control('model',s.enabled===false?'no':'yes',v=>{s.enabled=v==='yes';refreshRows()},{yes:'Yes',no:'No'})
   const pos=control('tx',s.tx.join(', '),v=>{
    const pt=latlon(v)
@@ -355,7 +362,7 @@ function markers(){
  const i=a.indexOf(s),off=i<0
  if(!validCoord(s.tx))return
  const label=document.createElement('span');label.textContent=s.name+' · '+s.watts+' W'+(off?' · Model No':'')
- L.marker([s.tx[0],displayLon(s.tx[1])],{icon:L.divIcon({className:off?'pin excluded':'pin',html:off?'–':String(i+1),iconSize:[24,24]}),draggable:!el('buildMap').disabled,title:s.name})
+ L.marker([s.tx[0],displayLon(s.tx[1])],{icon:L.divIcon(stationIcon(i)),draggable:!el('buildMap').disabled,title:s.name})
  .bindTooltip(label).on('dragend',e=>{
  if(controller)return
  const pt=e.target.getLatLng().wrap()
