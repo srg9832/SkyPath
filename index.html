@@ -45,7 +45,7 @@ nav .on,#area .on,#area .primary{background:#08665e;border-color:#08665e;color:w
 #area .siteRow input[type=text]{width:175px;font-size:13px}
 #area .siteRow b{color:#08665e}
 #area .stat{font-variant-numeric:tabular-nums;color:#08665e;font-weight:700}
-#area .scale{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:12px;align-items:center;margin:10px 0}
+.scale{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:12px;align-items:center;margin:10px 0}
 .scale i{display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:4px;vertical-align:middle}
 #area .heat{position:absolute;pointer-events:none}#area summary::before{content:"▸  ";color:#087365}#area details[open]>summary::before{content:"▾  "}#area .place{background:none;border:0;box-shadow:none;color:#183950;font-size:11px;font-weight:650;text-shadow:0 0 3px white,0 0 2px white;padding:1px;pointer-events:none}
 #area .place:before{display:none}
@@ -134,7 +134,18 @@ nav{flex-wrap:wrap}
 #netPage #noteN{font-weight:650;color:#8a4b0b;margin-top:10px}
 @media(max-width:840px){#netLayout,#netPage .splitN,#cardsN{grid-template-columns:1fr}#netMap{height:365px}}
 </style>
-<script src="web/time.js"></script><main id=netPage hidden>
+<script>
+// Shared reliability display only. Targets control line style and stars independently.
+const reliabilityScale=(()=>{
+ const breaks=[0,20,40,60,70,80,90]
+ const colors=['#7244a5','#c73740','#ed7536','#f7c64c','#abcf39','#41ae65','#006140']
+ const band=x=>breaks.findLastIndex(min=>x>=min)
+ const color=x=>colors[band(x)]
+ const style=x=>'background:'+color(x)+';color:'+(x<40||x>=90?'#fff':'#10212c')
+ const legend=colors.map((c,i)=>'<span><i style="background:'+c+'"></i>'+breaks[i]+'–'+(i===6?100:breaks[i+1]-1)+'%</span>').join('')
+ return {breaks,colors,color,style,legend}
+})()
+</script><script src="web/time.js"></script><main id=netPage hidden>
 <header><small>NETWORK PLANNER &nbsp; / &nbsp; TWO-WAY HF</small><h1>Net control &amp; link coverage</h1>Independent plan · Click the map to add a station, drag a pin to move it, or select a link to inspect both directions.</header>
 <section>
 <div class=barN><button id=importP>Copy point pair</button><button id=importA>Copy area stations</button><button id=saveN>Save network</button><button id=loadN>Open network</button><input type=file hidden id=fileN accept=".json"><span class=tipN id=countN></span></div>
@@ -148,7 +159,8 @@ nav{flex-wrap:wrap}
 <div id=routesN class=tipN></div><div id=jumpN hidden><button id=seeN>Best net times &amp; frequency chart ↓</button> <span id=quickN></span></div><div id=cardsN></div>
 <div class=tipN id=captionN></div>
 <div class="atlasTools"><label><input type=checkbox id=nOnline> Online streets</label><label><input type=checkbox checked id=nRoads> Roads</label><label><input type=checkbox checked id=nTowns> Towns</label><div class=atlasLookup><input type=search aria-label="Find town" placeholder="Town or city, state" id=nFind disabled autocomplete=off><select hidden id=nMatches aria-label="Matching towns"></select></div><button id=nGo>Find</button><span id=nNote>Loading offline map…</span><span id=nCoord></span></div><div class=barN style="margin-bottom:10px"><label>Auto preview toward <select id=aimPeer></select></label><b id=aimInfo></b></div><div id=netLayout><div><div id=netMap></div><div class=barN style="margin-top:8px"><button id=fitN>Fit stations</button><button id=addN>Add at map center</button><label><input type=checkbox id=focusN>Selected station links only</label></div>
-<div class=tipN><b style="color:#007762">● Meets target</b> &nbsp; <b style="color:#ad6600">● Below target</b> &nbsp; <b style="color:#b23c42">● Below half target</b> · Star marks the selected or suggested control station on the displayed channel.</div></div>
+<div class=scale id=netScale aria-label="Two-way link reliability"></div>
+<div class=tipN><b>Link color</b> shows the weaker direction. <b>Solid</b> meets the target. <b>Dashed</b> falls below it. Star marks the selected or suggested control station on the displayed channel.</div></div>
 <div><div class=barN><select aria-label="Select station" style="flex:1;min-width:0" id=nsite></select><button id=removeN>Remove</button></div><div id=stationForm style="margin-top:10px"></div><div class=tipN id=ngeom></div><div class=tipN>Fixed uses degrees true. Auto rotates for each contact. Use Fixed for a stationary antenna. Dipole A and B are opposite ends. T2FD height refers to each spacer midpoint.</div></div></div>
 <div class=tipN><b>Antenna key</b> · North is up. The line follows the wire or Yagi boom. Orange tips mark the Yagi front, tilted high end or fixed dipole end B. Solid rings are fixed. Dashed rings preview automatic aiming. Other automatic stations align to the selected station. The preview does not change predictions.</div><div id=linkN></div>
 </section>
@@ -174,7 +186,7 @@ nav{flex-wrap:wrap}
 <div class=barN><label>First local hour <select id=fromN></select></label><label>Last local hour <select id=toN></select></label><button id=dayN>All day</button><button id=exportTimes>Export schedule CSV</button></div>
 <p class=tipN id=scoreNote></p><div id=advice></div><div id=topTimes class=picks></div>
 <h2>Hourly reliability by frequency</h2>
-<p class=tipN>Each cell shows the weakest required two-way link. Darker green indicates higher reliability. A star means every evaluated link meets the target. Select a cell or time card to inspect that hour and channel on the map.</p>
+<p class=tipN>Each cell shows the weakest required two-way link. Colors follow the link scale above. A star means every evaluated link meets the target. Select a cell or time card to inspect that hour and channel on the map.</p>
 <div id=heatN></div><p class=tipN>The inclusive time window can span midnight. Dimmed hours are excluded from recommendations. Zulu day changes are relative to the local day. Monthly conversions use the 15th, so check the date around daylight saving changes.</p>
 </section>
 <div id=resN hidden>
@@ -291,7 +303,7 @@ nav{flex-wrap:wrap}
 <label>Last hour <select id=end></select></label>
 <button id=all>All day</button><button id=save>Export averages</button><button id=hourly>Export hourly CSV</button>
 <p id=pointTime></p><p id=summary></p><div id=monthly></div>
-<p>Each hour counts equally. Both endpoints are included. Select the same hour twice for a scheduled net, or choose a later start than end for overnight operation. Darker green means higher reliability.</p></section>
+<p>Each hour counts equally. Both endpoints are included. Select the same hour twice for a scheduled net, or choose a later start than end for overnight operation. Colors show average reliability.</p><div class=scale id=pointScale></div></section>
 <section><details><summary style="cursor:pointer;font-size:18px;font-weight:700">Compare modes on this path ▾</summary>
 <p>Uses the last calculated path and the clock and hours above. The first column shows your applied mode. Choose a single hour above for a scheduled net.</p>
 <label>Channel <select id=compareFreq></select></label> <label>Comparison <select id=compareSet><option value=rm>RapidM RM6 measured</option><option value=win>Winlink HF vs RM6 and FT8</option><option value=mic>MICOM-3 FRN8527</option><option value=mil>Military test levels</option><option value=pair>RM6 vs military by rate</option></select></label> <button id=compareRun>Compare modes</button>
@@ -624,7 +636,7 @@ function compareModes(chosen){
    return '<tr><th>'+name+'</th>'+list.map(k=>{
     const data=compareCache.get(level(k))[i]
     const x=chosen.reduce((sum,h)=>sum+data[(h+24-offset)%24][j],0)/chosen.length
-    return '<td style="background:hsl(168 46% '+(97-.69*x)+'%);color:'+(x>60?'white':'#10324a')+'">'+x.toFixed(1)+'%</td>'
+    return '<td style="'+reliabilityScale.style(+x.toFixed(1))+'">'+x.toFixed(1)+'%</td>'
    }).join('')+'</tr>'
   })
   output.innerHTML='<p>'+$('summary').textContent+' · '+civil.clock(c.year,+$('month').value,+$('clock').value).both(+$('start').value)+' – '+civil.clock(c.year,+$('month').value,+$('clock').value).both(+$('end').value)+'</p><table><thead><tr><th>Required<br>dB-Hz</th>'+list.map(k=>'<th title="'+modes[k][0]+'">'+heading(k)+'<small>'+level(k).toFixed(1)+'</small></th>').join('')+'</tr></thead><tbody>'+rows.join('')+'</tbody></table>'
@@ -660,7 +672,7 @@ const local=(i,h)=>{let r=d[i][(h+24-civil.clock(c.year,i,+$('clock').value).del
 const sums=months.map((_,i)=>{let a=chosen.map(h=>local(i,h));return f.map((_,k)=>a.reduce((n,r)=>n+r[k],0))})
 const best=r=>Math.max(...r)===0?'None':f.filter((_,k)=>r[k]===Math.max(...r)).join(' / ')
 function table(labels,rows,n){
-return '<table><thead><tr><th>'+(labels===months?'Month':'Hour')+'</th>'+f.map(v=>'<th>'+v+' MHz</th>').join('')+'<th>Best MHz</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><th>'+labels[i]+'</th>'+r.map(v=>{let x=v/n;return '<td style="background:hsl(168 46% '+(97-.69*x)+'%);color:'+(x>60?'white':'#10324a')+';font-weight:'+(v&&v===Math.max(...r)?800:400)+'">'+x.toFixed(labels===months?1:0)+'%</td>'}).join('')+'<td>'+best(r)+'</td></tr>').join('')+'</tbody></table>'}
+return '<table><thead><tr><th>'+(labels===months?'Month':'Hour')+'</th>'+f.map(v=>'<th>'+v+' MHz</th>').join('')+'<th>Best MHz</th></tr></thead><tbody>'+rows.map((r,i)=>'<tr><th>'+labels[i]+'</th>'+r.map(v=>{let x=v/n;return '<td style="'+reliabilityScale.style(+x.toFixed(1))+';font-weight:'+(v&&v===Math.max(...r)?800:400)+'">'+x.toFixed(labels===months?1:0)+'%</td>'}).join('')+'<td>'+best(r)+'</td></tr>').join('')+'</tbody></table>'}
 let n=chosen.length
 $('summary').textContent=modeText(c)+' • '+active+' W • '+n+' hour'+(n===1?'':'s')+' per month • '+$('clock').selectedOptions[0].text
 compareModes(chosen);$('monthly').innerHTML=table(months,sums,n)
@@ -681,4 +693,4 @@ function awaitLocalPoint(){
  fill([]);clearPoint();$('reset').disabled=true
  pointStatus('Unlock your local default or enter channels for a new path.')
 }
-</script><script src="web/leaflet.js"></script><script src="web/topo.js"></script><script src="web/atlas.js"></script><script src="web/overlay.js"></script><script src="web/area.js"></script><script src="web/net.js"></script><script src="web/defaults.js"></script><script src="web/site.js"></script></html>
+</script><script>document.getElementById("pointScale").innerHTML=reliabilityScale.legend</script><script src="web/leaflet.js"></script><script src="web/topo.js"></script><script src="web/atlas.js"></script><script src="web/overlay.js"></script><script src="web/area.js"></script><script src="web/net.js"></script><script src="web/defaults.js"></script><script src="web/site.js"></script></html>

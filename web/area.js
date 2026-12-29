@@ -5,7 +5,7 @@ const db=x=>x<=-999?'—':x
 const bounds=['westBound','south','east','north'], controls=['areaRank','layer','amonth','channel','which','zone','timeline','first','last','target','floor','opacity','lost','shading']
 let map,marks,grid,rect,overlay,pin,street,labels,cities,mode='inspect',corner,sites=[],rx,pack,working,controller,timer,selected,valuesNow=[],tool,pending=false,cache={},loadId=0
 const outline=[-188,17,-64,72],mt=[-116.1,44.3,-104,49.1]
-const colors=['#7244a5','#cf3e43','#ed7536','#f7c64c','#abcf39','#41ae65','#006140'],breaks=[0,20,40,60,70,80,90],palette=['#1477af','#dd7824','#00795c','#bd4383','#694fb2','#9f492d','#219fa0','#94a82c','#d2a124','#445473','#7f352d','#1c4f30']
+const {colors,breaks}=reliabilityScale, palette=['#1477af','#dd7824','#00795c','#bd4383','#694fb2','#9f492d','#219fa0','#94a82c','#d2a124','#445473','#7f352d','#1c4f30']
 const hue=i=>palette[i]||'hsl('+((i*137)%360)+' 70% 41%)'
 const getB=()=>bounds.map(num),latlon=s=>s.trim().split(/[,\s]+/).map(Number)
 const wrapLon=x=>x < -180?x+360:x
@@ -478,7 +478,7 @@ function color(a){
  let l=st.l,x=a.x
  if(l==='loss')return x?'#dc570c':'transparent'
  if(l==='count')return x===0?'#c23345':x===1?'#eeb138':'#008461'
- if(!unit[l]&&(a.score<st.floor||a.score===0))return 'transparent'
+ if(!unit[l]&&(a.score<st.floor))return 'transparent'
  if(keys.includes(l))return hue(x)
  const b=cuts(l);let idx=0;while(idx<6&&x>=b[idx+1])idx++
  return (unit[l]?ramps:colors)[idx]
@@ -516,9 +516,9 @@ function paint(output=false,west,east){
   for(let n=0;n<=4000;n++){
    const val=n/10-220
    while(k<6&&val>=stops[k+1])k++
-   const f=k===6?0:Math.max(0,(val-stops[k])/(stops[k+1]-stops[k]))
+   const f=!scalar||k===6?0:Math.max(0,(val-stops[k])/(stops[k+1]-stops[k]))
    for(let c=0;c<3;c++)table[4*n+c]=indexColors[k][c]*(1-f)+indexColors[Math.min(k+1,6)][c]*f
-   table[4*n+3]=scalar?255:Math.min(255,Math.max(0,val*38))
+   table[4*n+3]=255
   }
  }
  const xs=new Float64Array(W),ids=new Int32Array(W)
@@ -556,7 +556,6 @@ function paint(output=false,west,east){
    const u=Math.max(0,xs[x]-.5),i=Math.floor(u),right=Math.min(i+1,nx-1),fx=u-i
    let val=(vals[r0+i]*(1-fx)+vals[r0+right]*fx)*(1-fy)+(vals[r1+i]*(1-fx)+vals[r1+right]*fx)*fy
    if(!Number.isFinite(val))val=vals[idx]
-   if(!scalar&&val<=0)continue
    const t=4*Math.max(0,Math.min(4000,Math.round((val+220)*10)))
    out[dest]=table[t];out[dest+1]=table[t+1];out[dest+2]=table[t+2];out[dest+3]=table[t+3]
   }
@@ -599,6 +598,10 @@ function shade(){
  paint()
 }
 function legend(){
+ if(!unit[st.l]&&!keys.includes(st.l)&&!stats.includes(st.l)){
+  el('legend').innerHTML=reliabilityScale.legend
+  return
+ }
  if(interpolate()){
   const stops=cuts(st.l),pal=unit[st.l]?ramps:colors,lo=stops[0],hi=unit[st.l]?stops[6]:100
   const pos=x=>100*(x-lo)/(hi-lo)+'%'
@@ -660,7 +663,7 @@ function showDetail(){
  let markup='<div class=scroller><table><thead><tr><th>'+p.year+'</th>'+p.mhz.map(x=>'<th>'+x+' MHz</th>').join('')+'<th>Best MHz</th>'+(extra?'<th>MUF MHz</th><th>dBW</th><th>dB-Hz</th>':'')+'</tr></thead><tbody>'
  rows.forEach((r,u)=>{
  let top=Math.max(...r),t=hh(m,u)*W
- markup+='<tr><th>'+labels[u]+'</th>'+r.map(x=>'<td style="background:hsl(167 44% '+(97-x*.66)+'%);color:'+(x>65?'white':'#0c3345')+';font-weight:'+(x===top?750:400)+'">'+nice(x)+'%</td>').join('')+'<td>'+(top?p.mhz.filter((f,j)=>r[j]===top).join(' / '):'—')+'</td>'+(extra?'<td>'+(d[t]>0?d[t]/10:'—')+'</td><td>'+db(d[t+2+3*k])+'</td><td>'+db(d[t+3+3*k])+'</td>':'')+'</tr>'
+ markup+='<tr><th>'+labels[u]+'</th>'+r.map(x=>'<td style="'+reliabilityScale.style(nice(x))+';font-weight:'+(x===top?750:400)+'">'+nice(x)+'%</td>').join('')+'<td>'+(top?p.mhz.filter((f,j)=>r[j]===top).join(' / '):'—')+'</td>'+(extra?'<td>'+(d[t]>0?d[t]/10:'—')+'</td><td>'+db(d[t+2+3*k])+'</td><td>'+db(d[t+3+3*k])+'</td>':'')+'</tr>'
  });return markup+'</tbody></table></div>'
  }
  const t=hh(m,h)*W

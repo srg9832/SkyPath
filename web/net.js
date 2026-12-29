@@ -43,9 +43,8 @@ function schedule(){
  $('topTimes').querySelectorAll('button').forEach((b,i)=>b.onclick=()=>selectSlot(top[i].h,top[i].k))
  const h=num('nh'),k=num('nchannel')>=0?num('nchannel'):[...grid[h]].sort(scoreSort)[0].k
  const cell=r=>{
- let bg='hsl('+(r.min>0?Math.round(28+r.min*1.35):210)+' 46% '+(96-.64*r.min)+'%)'
  let hint=tc.both(r.h)+' · '+freq(r.f)+' MHz · '+display(r.control)+' · '+r.pass+'/'+count+' at target · Weakest '+r.min+'%'
- return '<td><button class="'+(h===r.h&&k===r.k?'chosenTime':'')+'" title="'+hint.replaceAll('"','&quot;')+'" style="background:'+bg+';color:'+(r.min>=77?'white':'#102d3a')+'">'+pct(r.min)+(r.pass===count?' ★':'')+'</button></td>'
+ return '<td><button class="'+(h===r.h&&k===r.k?'chosenTime':'')+'" title="'+hint.replaceAll('"','&quot;')+'" style="'+reliabilityScale.style(r.min)+'">'+pct(r.min)+(r.pass===count?' ★':'')+'</button></td>'
  }
  $('heatN').innerHTML='<table><thead><tr><th>Local / Zulu</th>'+plan.mhz.map(f=>'<th>'+freq(f)+' MHz</th>').join('')+'</tr></thead><tbody>'+grid.map((row,i)=>'<tr class="'+(within(i)?'':'outside')+'"><th>'+tc.both(i)+'</th>'+row.map(cell).join('')+'</tr>').join('')+'</tbody></table>'
  civil.markHours($('heatN'),tc)
@@ -269,14 +268,15 @@ function table(id,labels,values,fn){
  el.innerHTML='<table><thead><tr>'+labels.map(t=>'<th>'+t+'</th>').join('')+'</tr></thead><tbody>'+values.map(r=>'<tr>'+r.map(t=>'<td>'+t+'</td>').join('')+'</tr>').join('')+'</tbody></table>'
  if(fn)el.querySelectorAll('tbody tr').forEach((r,i)=>{r.style.cursor='pointer';r.onclick=()=>fn(i)})
 }
-const color=s=>s>=target()?'#007762':s>=target()/2?'#c17a0e':'#ba4150'
-const metric=s=>'<b style="color:'+color(s)+'">'+s+'%</b>'
+const color=reliabilityScale.color
+$('netScale').innerHTML=reliabilityScale.legend
+const metric=s=>'<b style="'+reliabilityScale.style(s)+';display:inline-block;padding:2px 6px;border-radius:4px">'+s+'%</b>'
 function details(i,j){
  pair=[i,j]
  if(index===i||index===j){reference=index===i?j:i;pins(lastHub)}
  let rows=plan.mhz.map((f,k)=>{
  const t=(num('nm')*24+utcN())*plan.mhz.length+k,a=plan.paths[i][j][t],b=plan.paths[j][i][t]
- return [freq(f),a+'%',b+'%',metric(Math.min(a,b))]
+ return [freq(f),metric(a),metric(b),metric(Math.min(a,b))]
  })
  const a=sites[i].tx,b=sites[j].tx
  $('linkN').innerHTML='<h2 style="margin-top:15px">'+display(i)+' ↔ '+display(j)+' · '+Math.round(map.distance(a,b)/1609.344)+' mi · '+deg(bearing(a,b))+' / '+deg(bearing(b,a))+'</h2><div class=scrollN id=compareN></div>'
@@ -302,7 +302,7 @@ function refresh(){
  const line=L.polyline([sites[i].tx,sites[j].tx],{color:color(s),weight:s>=target()?4:3,opacity:.86,dashArray:s>=target()?null:'6 5',bubblingMouseEvents:false}).addTo(lines)
  line.bindTooltip(display(i)+' → '+display(j)+' '+a+'% · Return '+b+'%').on('click',()=>{details(i,j);$('linkN').scrollIntoView({block:'nearest'})})
  }
- return [display(i),display(j),a+'%',b+'%',metric(s),score?F(peak.k):'—',metric(score)]
+ return [display(i),display(j),metric(a),metric(b),metric(s),score?F(peak.k):'—',metric(score)]
  })
  table('pairsN',['A','B','A → B','B → A','Score','Best MHz','Best score'],list,t=>{let l=view.links[t];details(l.i,l.j);$('linkN').scrollIntoView({block:'center'})})
  table('ranksN',['Station','At target','Mean','Weakest'],view.rank.map(r=>[display(r.i),r.pass,pct(r.avg),r.min+'%']),i=>select(view.rank[i].i))
