@@ -124,12 +124,18 @@ function syncPoint(force=false){
  if(!force&&lastPoint===key)return
  if(controller)throw Error('Pause area calculation before changing shared settings.')
  ++loadId
- const initial=!sites.length
+ const initial=!sites.length,starter=initial&&isExamplePair(p)
  p.sites.forEach((s,i)=>{
  let j=sites.findIndex(t=>t.pointSlot===i)
  if(j<0&&!initial&&!force)return
- sites[j<0?sites.length:j]={...s,pointSlot:i,enabled:j<0?i===0:sites[j].enabled}
+ sites[j<0?sites.length:j]={...s,pointSlot:i,enabled:j<0?starter||i===0:sites[j].enabled}
  })
+ if(starter){
+  sites.push(exampleStation(montanaCities[2]))
+  el('spacing').value=50
+  bounds.forEach((k,i)=>el(k).value=mt[i])
+  map.fitBounds(box(mt),{animate:false,padding:[12,12]})
+ }
  rx??=generic()
  displayMode('map',p);el('mapYear').value=p.year;el('mapfreq').value=p.mhz.join(', ')
  pack=null;selected=null;stop();pin?.remove();overlay?.remove();overlay=null;el('detail').hidden=true
@@ -338,7 +344,7 @@ on('nowBtn',()=>{if(!pack)return;stop();const t=new Date(),m=t.getUTCMonth();el(
 on('extent',()=>{let b=map.getBounds();setBounds([Math.max(-188,b.getWest()),Math.max(-85,b.getSouth()),Math.min(180,b.getEast()),Math.min(85,b.getNorth())],false)})
 on('addSite',()=>{let a=map.getCenter().wrap();sites.push({...replica(sites[0]),tx:[+a.lat.toFixed(5),+a.lng.toFixed(5)],name:'TX '+(sites.length+1)});edit();changed()})
 on('copyPoint',()=>{try{syncPoint(true)}catch(e){toast(e.message)}})
-on('mtNet',()=>{sites=[['Great Falls',47.50,-111.30],['Billings',45.78,-108.50],['Helena',46.59,-112.04],['Missoula',46.87,-114],['Kalispell',48.19,-114.31]].map(([name,...tx])=>({name,tx,watts:100,send:{kind:'dipole',feet:30,manual:true,heading:0}}));edit();el('spacing').value=50;setBounds(mt)})
+on('mtNet',()=>{sites=[...montanaCities,['Billings',45.78,-108.50],['Helena',46.59,-112.04]].map(([name,...tx])=>({name,tx,watts:100,send:{kind:'dipole',feet:30,manual:true,heading:0}}));edit();el('spacing').value=50;setBounds(mt)})
 function check(p,setupOnly=false){
  for(let a of [p.rx,...p.sites.map(s=>s.send)])if(isT(a.kind)){
  if(![a.length,a.gap,a.ohm,...(a.kind==='wire'?[a.end]:[]),...(a.kind==='flat'?[]:[a.low])].every(Number.isFinite))throw Error('Check T2FD dimensions.')
@@ -406,7 +412,7 @@ async function demo(){
   }
  }
  if(id!==loadId||controller)return
- install({mode:'SSB',snr:45,b:o.b,nx:o.nx,ny:o.ny,spacing:o.spacing,region:k,year:2027,sites:[{name:'Denver',tx:defaults.tx.slice(1),watts:100,send:a}],rx:a,mhz:[3.9,7.2,14.2],data,sample:true})
+ install({mode:'SSB',snr:45,b:o.b,nx:o.nx,ny:o.ny,spacing:o.spacing,region:k,year:2027,sites:[{name:'Denver',tx:[39.74,-104.99],watts:100,send:a}],rx:a,mhz:[3.9,7.2,14.2],data,sample:true})
  }catch(e){toast(e.message)}finally{el('exampleUS').disabled=el('buildMap').disabled=false}
 }
 

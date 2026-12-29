@@ -191,7 +191,17 @@ button('netTab',()=>{
  showNetwork()
  if(!map)setupMap()
  map.invalidateSize()
- if(!started){try{load(src())}catch(e){load({...defaults,mode:'SSB',sites:['tx','rx'].map(k=>({tx:defaults[k].slice(1),name:defaults[k][0],send:{kind:'dipole',feet:30,heading:0,manual:false},watts:100}))});msg('Started with example stations. '+e.message)}started=true}
+ if(!started){
+  try{
+   const p=src()
+   if(src===pointPlan&&isExamplePair(p))p.sites.push(exampleStation(montanaCities[2]))
+   load(p)
+  }catch(e){
+   load({...defaults,mode:'SSB',sites:montanaCities.map(exampleStation)})
+   msg('Started with example stations. '+e.message)
+  }
+  started=true
+ }
 })
 button('importP',()=>importPlan(pointPlan));button('importA',()=>importPlan(areaPlan))
 button('fitN',fit);button('addN',()=>addSite(map.getCenter()))
