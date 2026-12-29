@@ -41,9 +41,29 @@ nav .on,#area .on,#area .primary{background:#08665e;border-color:#08665e;color:w
 #area summary{font-weight:700;cursor:pointer;padding:6px 0}
 #area .row{display:flex;flex-wrap:wrap;align-items:center;gap:6px}
 #area #map{height:clamp(400px,56vh,660px);background:#dcecf1;border-radius:9px;isolation:isolate;position:relative}
-#area .siteRow{display:flex;flex-wrap:wrap;align-items:center;gap:4px;padding:5px 0;border-bottom:1px solid #dfe7ec}
-#area .siteRow input[type=text]{width:175px;font-size:13px}
-#area .siteRow b{color:#08665e}
+#stationScroll{overflow:auto;max-height:420px;border:1px solid #cbdbe0;border-radius:8px;margin:12px 0 5px;max-width:100%}
+#txTable{border-spacing:0;font-size:12px;line-height:1.3}
+#txTable :is(td,th){padding:5px 3px;border-radius:0;border-bottom:1px solid #dce5ea;background:white;vertical-align:middle}
+#txTable th{position:sticky;top:0;right:auto;z-index:2;background:#eaf1f4;color:#27485c;text-align:center}
+#txTable tr>:first-child{position:sticky;left:0;z-index:1;text-align:left;padding-left:6px;border-right:1px solid #dce5ea}
+#txTable tr>th:first-child{z-index:3}
+#txTable tr[data-model=yes] td{background:#effaf6}
+#txTable tr:focus-within td{background:#e7f3fa}
+#area #txTable :is(select,input,button){font:inherit;margin:0;padding:5px 3px;height:31px;border-radius:5px}
+#area #txTable input{width:50px;appearance:textfield}
+#txTable input::-webkit-inner-spin-button{appearance:none}
+#area #txTable input[data-field=name]{width:119px}
+#area #txTable input[data-field=tx]{width:144px}
+#area #txTable select[data-field=kind]{width:114px}
+#area #txTable select[data-field=model]{font-weight:bold}
+#area #txTable tr[data-model=yes] select[data-field=model]{color:#075e54;border-color:#55998c}
+#area #txTable :disabled{background:#e2e8eb;border-color:#d8e0e4;color:#697983;opacity:1;cursor:not-allowed}
+#area #txTable button{padding:4px 5px;font-weight:600;margin:0 1px}
+#txTable small{letter-spacing:normal;display:block;font:600 10px system-ui;color:#486476;margin-top:2px}
+#area .pin.excluded{background:white;border-color:#697c89;color:#495c69;line-height:20px}
+#pinTools{margin:6px 0;font-size:13px;color:#145d55}
+#area #mapPrompt{flex:1;min-width:145px}
+
 #area .stat{font-variant-numeric:tabular-nums;color:#08665e;font-weight:700}
 .scale{display:flex;flex-wrap:wrap;gap:5px 13px;font-size:12px;align-items:center;margin:10px 0}
 .scale i{display:inline-block;width:14px;height:12px;border-radius:3px;margin-right:4px;vertical-align:middle}
@@ -202,9 +222,15 @@ const reliabilityScale=(()=>{
 <div class="modebox"><label>Operating mode <select id="mapMode"></select></label> <label>Required SNR <input id="mapSnr" type=number min="-9.9" max="99.9" step="0.1" required style="width:75px"> dB-Hz</label><div id="mapInfo"></div></div><div class="bar" style="margin-bottom:12px"><span class=sub>Calculate once for the entire grid. Use the zoom buttons above the map to explore it.</span><button id=exampleUS title="Replaces the area setup with the 100-mile US sample">Load US example · Denver dipole 2027</button></div><p class=tip>Map KMZ places coverage on the globe using the grid boundaries. Overlay PNG saves just the image. Both omit station locations, names and frequencies. Coverage patterns can still suggest a transmitter location. GeoTIFF, CSV and saved maps can contain sensitive data.</p>
 <div class=row><label>Live area ranking <select id=areaRank><option value=reach>Coverage at target</option><option value=low>Consistency · 10th percentile</option><option value=multi>Redundancy · 2+ TX at target</option><option value=mean>Mean reliability</option></select></label><span class=tip>Uses the target below. Close cell details for the full grid.</span></div><details id=setup><summary>Coverage setup · transmitters, receiver, channels and grid</summary>
 <h3>Transmitting stations · <span id=activeCount></span></h3>
-<div class=row><button id=allTx>Use all</button><button id=copyPoint>Refresh from point-to-point</button><button id=copyNet>Replace list from Network Planner</button><button id=addSite>+ Transmitter</button><button id=mtNet>Montana 5-site example</button></div>
-<p class=sub>Choose Only for one transmitter or check several to find gaps. Drag a numbered pin or use Place. Linked station edits carry back to the point page. Network copies are independent. T2FD setup • T2FD patterns use each entered frequency. Choose Fixed for a stationary wire and enter its bearing toward the high end for a tilt. Large grids can take time. Fixed headings use true degrees along a dipole wire or toward the Yagi’s forward direction. Auto aims separately at each cell.</p>
-<div id=stations></div>
+<div class=row><button class=primary id=addSite>+ Add station</button><button id=addSiteMap>Add on map</button><button id=allTx>Model all</button><button id=copyPoint>Refresh from point-to-point</button><button id=copyNet>Replace list from Network Planner</button><button id=mtNet>Montana 5-site example</button></div>
+<p class=sub>Only rows marked <b>Yes</b> are calculated. Gray pins are excluded. Drag a pin or use Place to move a station. Linked rows sync with Point-to-Point.</p>
+<div id=stationScroll tabindex="0" role=region aria-label="Transmitting stations">
+<table id=txTable aria-label="Area transmitters"><thead><tr>
+<th>Station</th><th>Model</th><th>Latitude, longitude</th><th>Watts</th><th>Antenna</th><th>Height<br>ft</th><th>Low / A<br>ft</th><th>End B<br>ft</th><th>Length<br>ft</th><th>Gap<br>in</th><th>Load<br>Ω</th><th>Aim</th><th>True °</th><th>Actions</th>
+</tr></thead><tbody id=stations></tbody></table></div>
+<details class=sub><summary>Antenna fields and orientation</summary>
+All heights are above ground. For a fixed wire dipole, enter center height and both end heights. For a tilted T2FD, enter high and low heights. For an inverted V, enter apex height and use Low / A for both ends. Flat T2FDs use a single height. T2FD heights refer to spacer midpoints.
+Fixed bearings follow the wire toward the high end or end B, or point forward for a Yagi. Auto aims separately at each cell. Gray fields do not apply.</details>
 <h3>Hypothetical receiver · same setup at every grid cell</h3>
 <p class=sub>Set the antenna below or copy one as a starting point. Only the antenna settings are copied. The receiver has no fixed location. Auto aim optimizes for each path. Choose Fixed for a specific installation.</p>
 <div class=row><label>Antenna template <select id=copyRxSource></select></label><button id=copyRx>Copy antenna only</button><button id=resetRx>Reset to 30 ft flat T2FD</button></div><div id=rxModel class=row></div>
@@ -234,7 +260,7 @@ const reliabilityScale=(()=>{
 <div class=row><label>Target % <input id=target type=number min=0 max=100 value=70></label><label>Hide REL below % <input id=floor type=number min=0 max=100 value=0></label><label>Display <select id=shading><option value=smooth>Smooth</option><option value=grid>Grid cells</option></select></label><label>Opacity <input id=opacity type=range min=0 max=100 value=64></label></div></div>
 <div class=mapNote id=explain></div>
 <div id=legend class=scale></div>
-<div id=regionBar><b>Zoom to</b><button id="us">US overview</button><button id="montana">Montana</button><button id="demo">Lower 48</button><button id="ak">Alaska</button><button id="hawaii">Hawaii</button><button id="pr">Puerto Rico</button><button id="west">Western Aleutians</button></div><div class="atlasTools"><label><input type=checkbox id=aOnline> Online streets</label><label><input type=checkbox checked id=aRoads> Roads</label><label><input type=checkbox checked id=aTowns> Towns</label><div class=atlasLookup><input type=search aria-label="Find town" placeholder="Town or city, state" id=aFind disabled autocomplete=off><select hidden id=aMatches aria-label="Matching towns"></select></div><button id=aGo>Find</button><span id=aNote>Loading offline map…</span><span id=aCoord></span></div><div id=map></div>
+<div id=regionBar><b>Zoom to</b><button id="us">US overview</button><button id="montana">Montana</button><button id="demo">Lower 48</button><button id="ak">Alaska</button><button id="hawaii">Hawaii</button><button id="pr">Puerto Rico</button><button id="west">Western Aleutians</button></div><div class="atlasTools"><label><input type=checkbox id=aOnline> Online streets</label><label><input type=checkbox checked id=aRoads> Roads</label><label><input type=checkbox checked id=aTowns> Towns</label><div class=atlasLookup><input type=search aria-label="Find town" placeholder="Town or city, state" id=aFind disabled autocomplete=off><select hidden id=aMatches aria-label="Matching towns"></select></div><button id=aGo>Find</button><span id=aNote>Loading offline map…</span><span id=aCoord></span></div><div class=row id=pinTools><button id=mapAdd aria-pressed=false>+ Add station on map</button><span id=mapPrompt role=status></span><button id=finishPins hidden>Done</button></div><div id=map></div>
 <div class=bar><div><button id=fitMap>Fit results</button><button id=inspect>Inspect cell</button><button id=exact>Exact point</button></div><div><button id=anonKMZ disabled>Map KMZ</button> <button id=anonPNG disabled>Overlay PNG</button> <button id=tiff>GeoTIFF</button> <button id=mapcsv>Grid CSV</button></div></div>
 <div id=hover class=tip>Click a cell to inspect monthly and hourly predictions.</div>
 <div id=network class=sub></div>

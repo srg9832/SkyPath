@@ -117,7 +117,7 @@ on('copyNet',()=>{try{
  let p=window.networkSnapshot()
  if(!p)return toast('Open Network Planner first to create or load a network.')
  if(!confirm('Replace the area transmitter list with a copy of all network stations? Your grid and receiver will stay the same.'))return
- sites=p.sites.map(replica);edit();changed()
+ sites=p.sites.map((s,i)=>({...replica(s),enabled:i===0}));edit();changed()
 }catch(e){toast(e.message)}})
 function syncPoint(force=false){
  const p=fromPoint(),key=JSON.stringify(p)
@@ -128,10 +128,10 @@ function syncPoint(force=false){
  p.sites.forEach((s,i)=>{
  let j=sites.findIndex(t=>t.pointSlot===i)
  if(j<0&&!initial&&!force)return
- sites[j<0?sites.length:j]={...s,pointSlot:i,enabled:j<0?starter||i===0:sites[j].enabled}
+ sites[j<0?sites.length:j]={...s,pointSlot:i,enabled:j<0?i===0:sites[j].enabled}
  })
  if(starter){
-  sites.push(exampleStation(montanaCities[2]))
+  sites.push({...exampleStation(montanaCities[2]),enabled:false})
   el('spacing').value=50
   bounds.forEach((k,i)=>el(k).value=mt[i])
   map.fitBounds(box(mt),{animate:false,padding:[12,12]})
@@ -224,6 +224,12 @@ function init(){
 }
 function useTool(k){
  mode=k;corner=null
+ if(k!=='place')tool=null
+ const adding=k==='add',placing=k==='place'
+ el('mapAdd').classList.toggle('on',adding)
+ el('mapAdd').setAttribute('aria-pressed',String(adding))
+ el('finishPins').hidden=!(adding||placing)
+ set('mapPrompt',adding?'Click to add stations. New rows start with Model set to No.':placing?'Click to move '+tool.name+'.':'')
  for(let x of ['inspect','exact','box'])el(x).classList.toggle('on',k===x)
  el('map').style.cursor=k==='inspect'?'grab':'crosshair'
  if(k==='box')toast('Click two opposite corners on the map.')
@@ -239,8 +245,10 @@ function cell(a){
 function clickMap(e){
  if(controller)return
  const a=e.latlng.wrap()
- if(mode==='place'&&sites[tool]){
- sites[tool].tx=[+a.lat.toFixed(6),+a.lng.toFixed(6)];edit();changed();useTool('inspect');return
+ if(mode==='add'){appendStation(a,true);return}
+ if(mode==='place'){
+  if(sites.includes(tool)){tool.tx=[+a.lat.toFixed(6),+a.lng.toFixed(6)];edit();if(tool.enabled!==false)changed()}
+  useTool('inspect');return
  }
  if(mode==='box'){
  if(e.latlng.lng < -188||e.latlng.lng>180){toast('Choose a rectangle within −188° to 180°.');return} a.lng=e.latlng.lng
@@ -254,6 +262,7 @@ function clickMap(e){
 }
 function config(a){return {...a}}
 function edit(){
+ if(mode==='place'&&!sites.includes(tool))useTool('inspect')
  el('stations').replaceChildren();el('rxModel').replaceChildren()
  function field(row,label,val,cb,opts){
  let l=document.createElement('label'),x=document.createElement(opts?'select':'input');l.append(label+' ',x);row.append(l)
@@ -275,32 +284,83 @@ function edit(){
  const h=field(row,a.kind==='tilt'?'High end °':'True °',a.heading,n=>a.heading=n);h.disabled=!a.manual;h.step=.1
  }
  function btn(r,t,fn){let b=document.createElement('button');b.textContent=t;b.onclick=fn;r.append(b)}
+ function refreshRows(){
+  const active=activeSites()
+  sites.forEach((s,i)=>{
+   const row=el('stations').rows[i],yes=s.enabled!==false
+   row.dataset.model=yes?'yes':'no'
+   row.querySelector('small').textContent=(yes?'Pin '+(active.indexOf(s)+1):'Off')+(s.pointSlot!=null?' · Linked':'')
+  })
+ }
  sites.forEach((s,i)=>{
- let row=document.createElement('div');row.className='siteRow';el('stations').append(row)
- let l=document.createElement('label'),x=document.createElement('input')
- x.type='checkbox';x.checked=s.enabled!==false;x.style.width='auto';x.onchange=()=>{s.enabled=x.checked;edit();changed()}
- l.append(x,' TX '+(s.pointSlot!=null?'· linked':''));row.append(l)
- btn(row,'Only',()=>{sites.forEach(t=>t.enabled=t===s);edit();changed()})
- let b=document.createElement('b');b.textContent=x.checked?'Pin '+(activeSites().indexOf(s)+1):'Off';row.append(b)
- field(row,'Name',s.name,n=>{s.name=n});field(row,'',s.tx.join(', '),n=>{s.tx=latlon(n);})
- btn(row,'Place',()=>{tool=i;useTool('place');toast('Click the map to place '+s.name)})
- field(row,'W',s.watts,n=>s.watts=n);ant(row,s.send)
- if(sites.length>1)btn(row,'Remove',()=>{sites.splice(i,1);edit();changed()})
+  const row=el('stations').insertRow(),a=s.send,inputs={}
+  function control(key,value,change,choices){
+   const cell=row.insertCell(),x=document.createElement(choices?'select':'input')
+   if(choices)for(const [id,text] of Object.entries(choices))x.add(new Option(text,id))
+   else if(typeof value==='number'){x.type='number';x.step='any'}
+   else x.type='text'
+   x.dataset.field=key;inputs[key]=x
+   const title=el('txTable').tHead.rows[0].cells[cell.cellIndex].textContent
+   x.title=title;x.setAttribute('aria-label','Station '+(i+1)+' '+title)
+   x.value=value
+   x.onchange=()=>{if(x.disabled)return;change(x.type==='number'?Number(x.value):x.value)
+    if(key==='model'||s.enabled!==false)changed()
+    else{pairList();markers()}
+   }
+   cell.append(x)
+   return x
+  }
+  const name=control('name',s.name,v=>{s.name=v.trim()||'TX '+(i+1);name.value=s.name})
+  name.maxLength=60
+  name.after(document.createElement('small'))
+  control('model',s.enabled===false?'no':'yes',v=>{s.enabled=v==='yes';refreshRows()},{yes:'Yes',no:'No'})
+  const pos=control('tx',s.tx.join(', '),v=>{
+   const pt=latlon(v)
+   if(validCoord(pt))s.tx=pt
+   else alert('Enter latitude and longitude, separated by a comma.')
+   pos.value=s.tx.join(', ')
+  })
+  control('watts',s.watts,v=>s.watts=v)
+  control('kind',a.kind,v=>{a.kind=v;updateFields()},types)
+  for(const key of ['feet','low','end','length','gap','ohm'])control(key,a[key]??extra[key],v=>a[key]=v)
+  control('aim',a.manual?'fixed':'auto',v=>{a.manual=v==='fixed';updateFields()},{auto:'Auto',fixed:'Fixed'})
+  control('heading',a.heading,v=>a.heading=v)
+  function updateFields(){
+   const wire=a.kind==='wire',folded=isT(a.kind)&&!wire
+   if(isT(a.kind))for(const key in extra)a[key]??=extra[key]
+   for(const [key,used] of Object.entries({low:wire||folded&&a.kind!=='flat',end:wire,length:wire||folded,gap:folded,ohm:folded,heading:a.manual})){
+    const x=inputs[key]
+    x.disabled=!used;x.value=used?a[key]:''
+   }
+   inputs.feet.title=hLabel(a.kind)
+   inputs.low.title=wire?'End A (ft)':a.kind==='vee'?'Both ends (ft)':'Low end (ft)'
+   inputs.heading.title=a.manual?'True bearing in degrees':'Auto aims separately for each cell'
+  }
+  updateFields()
+  const actions=row.insertCell()
+  btn(actions,'Place',()=>{tool=s;startPlacement('place')})
+  btn(actions,'Remove',()=>{
+   if(tool===s)useTool('inspect')
+   sites.splice(i,1);edit();if(s.enabled!==false)changed()
+  })
+  actions.lastChild.disabled=sites.length===1
  })
+ refreshRows()
  ant(el('rxModel'),rx);pairList();markers()
 }
 function markers(){
  const a=activeSites()
  map.hfPins=a.filter(s=>validCoord(s.tx)).map(s=>s.tx);map.fire('stationpins')
- marks.clearLayers();a.forEach((s,i)=>{
+ marks.clearLayers();sites.forEach(s=>{
+ const i=a.indexOf(s),off=i<0
  if(!validCoord(s.tx))return
- const label=document.createElement('span');label.textContent=s.name+' · '+s.watts+' W'
- L.marker([s.tx[0],displayLon(s.tx[1])],{icon:L.divIcon({className:'pin',html:String(i+1),iconSize:[24,24]}),draggable:!el('buildMap').disabled,title:s.name})
+ const label=document.createElement('span');label.textContent=s.name+' · '+s.watts+' W'+(off?' · Model No':'')
+ L.marker([s.tx[0],displayLon(s.tx[1])],{icon:L.divIcon({className:off?'pin excluded':'pin',html:off?'–':String(i+1),iconSize:[24,24]}),draggable:!el('buildMap').disabled,title:s.name})
  .bindTooltip(label).on('dragend',e=>{
  if(controller)return
  const pt=e.target.getLatLng().wrap()
  s.tx=[+pt.lat.toFixed(6),+pt.lng.toFixed(6)]
- useTool('inspect');edit();changed();toast(s.name+' moved to '+coords(s.tx)+'. Calculate area to update coverage.')
+ useTool('inspect');edit();if(!off)changed();toast(s.name+' moved to '+coords(s.tx)+(off?'. Model is No.':'. Calculate area to update coverage.'))
  }).addTo(marks)
  })
 }
@@ -342,12 +402,40 @@ on('exampleUS',()=>demo())
 on('nowBtn',()=>{if(!pack)return;stop();const t=new Date(),m=t.getUTCMonth();el('amonth').value=m;el('timeline').value=(24+t.getUTCHours()+offset(m))%24;render()})
 
 on('extent',()=>{let b=map.getBounds();setBounds([Math.max(-188,b.getWest()),Math.max(-85,b.getSouth()),Math.min(180,b.getEast()),Math.min(85,b.getNorth())],false)})
-on('addSite',()=>{let a=map.getCenter().wrap();sites.push({watts:sites[0].watts,send:defaultAntenna(),tx:[+a.lat.toFixed(5),+a.lng.toFixed(5)],name:'TX '+(sites.length+1)});edit();changed()})
+function startPlacement(k){
+ if(controller)return
+ el('setup').open=true
+ useTool(k)
+ map.invalidateSize({pan:false})
+ el('pinTools').scrollIntoView({block:'start'})
+}
+function appendStation(a,fromMap){
+ let n=sites.length+1
+ while(sites.some(s=>s.name==='TX '+n))n++
+ const name='TX '+n
+ sites.push({watts:sites[0].watts,send:defaultAntenna(),tx:[+a.lat.toFixed(6),+a.lng.toFixed(6)],name,enabled:false})
+ edit()
+ if(!pack)changed()
+ const scroller=el('stationScroll')
+ scroller.scrollTop=scroller.scrollHeight
+ if(fromMap){
+  el('pinTools').scrollIntoView({block:'start'})
+  set('mapPrompt',name+' added · Model No. Click again to add another station or choose Done.')
+ }else{
+  scroller.scrollLeft=0
+  el('stations').lastChild.querySelector('input').select()
+ }
+}
+on('addSite',()=>{useTool('inspect');appendStation(map.getCenter().wrap(),false)})
+on('addSiteMap',()=>startPlacement('add'))
+on('mapAdd',()=>mode==='add'?useTool('inspect'):startPlacement('add'))
+on('finishPins',()=>{useTool('inspect');el('stationScroll').scrollIntoView({block:'center'})})
+document.addEventListener('keydown',e=>{if(!el('area').hidden&&e.key==='Escape'&&['place','add'].includes(mode))useTool('inspect')})
 on('copyPoint',()=>{try{syncPoint(true)}catch(e){toast(e.message)}})
-on('mtNet',()=>{sites=[...montanaCities,['Billings',45.78,-108.50],['Helena',46.59,-112.04]].map(([name,...tx])=>({name,tx,watts:100,send:defaultAntenna(true)}));edit();el('spacing').value=50;setBounds(mt)})
+on('mtNet',()=>{sites=[...montanaCities,['Billings',45.78,-108.50],['Helena',46.59,-112.04]].map(([name,...tx],i)=>({name,tx,watts:100,send:defaultAntenna(true),enabled:i===0}));edit();el('spacing').value=50;setBounds(mt)})
 function check(p,setupOnly=false){
  for(let a of [p.rx,...p.sites.map(s=>s.send)])if(isT(a.kind)){
- if(![a.length,a.gap,a.ohm,...(a.kind==='wire'?[a.end]:[]),...(a.kind==='flat'?[]:[a.low])].every(Number.isFinite))throw Error('Check T2FD dimensions.')
+ if(![a.length,...(a.kind==='wire'?[a.end]:[a.gap,a.ohm]),...(a.kind==='flat'?[]:[a.low])].every(Number.isFinite))throw Error('Check T2FD dimensions.')
  geom(a)
  }
  checkMode(p)
@@ -367,6 +455,7 @@ async function request(p,s,pt,signal){
 function row(p,i,j){const w=stride(p),k=(j*p.nx*p.ny+i)*w;return p.data.subarray(k,k+w)}
 on('cancelMap',()=>controller?.abort())
 function lock(on){
+ el('mapAdd').disabled=on
  el('mapMode').disabled=el('mapSnr').disabled=el('mapApply').disabled=on
  el('setup').querySelectorAll('input,button,select').forEach(o=>{if(on){o.dataset.prev=o.disabled;o.disabled=true}else if(o.dataset.prev!==undefined)o.disabled=o.dataset.prev==='true'})
  for(let k of ['exampleUS','openMap','buildMap'])el(k).disabled=on
