@@ -144,7 +144,7 @@ nav .on,#area .on,#area .primary{background:#08665e;border-color:#08665e;color:w
 #area td:last-child{position:static}
 #area .leaflet-control-attribution{font-size:10px}
 </style>
-<script src="web/runtime.js"></script><script src="web/engines.js"></script><nav><b><img src="icon192.png" width=38 height=38 alt=""> SkyPath <small>2.0 PREVIEW</small></b><button id=pointTab class=on>Point-to-point</button><button id=areaTab>Area coverage</button><button id=netTab>Network planner</button><button id="infoToggle" aria-expanded="false" aria-controls="about">Offline &amp; help</button></nav>
+<script src="web/runtime.js"></script><script src="web/engines.js"></script><nav><b><img src="icon192.png" width=38 height=38 alt=""> SkyPath <small>2.0.1 PREVIEW</small></b><button id=pointTab class=on>Point-to-point</button><button id=areaTab>Area coverage</button><button id=netTab>Network planner</button><button id="infoToggle" aria-expanded="false" aria-controls="about">Offline &amp; help</button></nav>
 <aside hidden id="about"><strong>SkyPath · HF propagation and network planning</strong>
 <p>Start with the Great Falls–Missoula example or enter your own path. Point edits update automatically. For a map or a network, choose Calculate after editing. Forecasts describe typical monthly conditions. Verify your plan on the air.</p>
 <div id="offlineBox"><button id="offline">Save for offline use</button> <span id="offlineState" role="status">Includes roads, towns and the US example.</span></div>
@@ -796,4 +796,4 @@ function awaitLocalPoint(){
  fill([]);clearPoint();$('reset').disabled=true
  pointStatus('Unlock your local default or enter channels for a new path.')
 }
-</script><script>document.getElementById("pointScale").innerHTML=reliabilityScale.legend</script><script src="web/leaflet.js"></script><script src="web/topo.js"></script><script src="web/atlas.js"></script><script src="web/overlay.js"></script><script src="web/area.js"></script><script src="web/net.js"></script><script src="web/defaults.js"></script><script src="web/site.js"></script></html>
+</script><script>document.getElementById("pointScale").innerHTML=reliabilityScale.legend</script><script src="web/leaflet.js"></script><script src="web/topo.js"></script><script src="web/atlas.js"></script><script src="web/overlay.js"></script><script src="web/area.js?v=c1c2ee85cb22"></script><script src="web/net.js"></script><script src="web/defaults.js"></script><script src="web/site.js"></script></html>

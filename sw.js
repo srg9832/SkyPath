@@ -6,7 +6,7 @@ const files=[
  "icon512.png",
  "index.html",
  "manifest.webmanifest",
- "web/area.js",
+ "web/area.js?v=c1c2ee85cb22",
  "web/atlas.js",
  "web/defaults.js",
  "web/earth.gz.js",
@@ -78,13 +78,29 @@ const files=[
 const cacheName='SkyPath:'+self.registration.scope+':2.0.0'
 const urls=files.map(f=>new URL(f,self.registration.scope).href)
 const allowed=new Set(urls)
-self.addEventListener('activate',e=>e.waitUntil(self.clients.claim()))
+const home=new URL('index.html',self.registration.scope).href
+const area=urls.find(url=>url.includes('/web/area.js?'))
+const legacy=area.split('?')[0]
+async function refreshControls(store){
+ const [script,page]=await Promise.all([area,home].map(url=>fetch(url,{cache:'reload'})))
+ if(!script.ok||!page.ok||script.redirected||page.redirected||
+    !(await page.clone().text()).includes('src="'+area.slice(self.registration.scope.length)+'"'))throw Error('Incomplete update')
+ // Keep the old page usable if the network drops during an update.
+ await store.put(area,script)
+ await store.put(home,page)
+}
+self.addEventListener('install',e=>e.waitUntil(self.skipWaiting()))
+self.addEventListener('activate',e=>e.waitUntil((async()=>{
+ const store=await caches.open(cacheName)
+ if(await store.match(home))await refreshControls(store).catch(()=>{})
+ await self.clients.claim()
+})()))
 self.addEventListener('fetch',e=>{
  const u=new URL(e.request.url)
  if(e.request.method!=='GET'||u.origin!==location.origin)return
  if(u.pathname===new URL(self.registration.scope).pathname)u.pathname+='index.html'
- u.search=''
- if(allowed.has(u.href))e.respondWith(fetch(e.request).then(r=>{
+ if(u.pathname!==new URL(area).pathname)u.search=''
+ if(allowed.has(u.href)||u.href===legacy)e.respondWith(fetch(e.request,{cache:u.href===home?'reload':e.request.cache}).then(r=>{
   if(r.status>=500)throw Error()
   return r
  }).catch(async()=>await (await caches.open(cacheName)).match(u.href)||Response.error()))
@@ -94,16 +110,19 @@ self.addEventListener('message',e=>{
  const port=e.ports[0]
  e.waitUntil((async()=>{
   const store=await caches.open(cacheName)
+  const assets=urls.filter(url=>url!==home&&url!==area)
   let next=0,done=0
   async function worker(){
-   while(next<urls.length){
-    const url=urls[next++],r=await fetch(url,{cache:'reload'})
+   while(next<assets.length){
+    const url=assets[next++],r=await fetch(url,{cache:'reload'})
     if(!r.ok||r.redirected)throw Error()
     await store.put(url,r)
     port.postMessage({step:++done,total:urls.length})
    }
   }
   await Promise.all(Array.from({length:4},worker))
+  await refreshControls(store)
+  port.postMessage({step:urls.length,total:urls.length})
   port.postMessage({done:true})
  })().catch(()=>port.postMessage({done:false})))
 })
