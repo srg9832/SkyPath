@@ -104,13 +104,25 @@ let previousView=null
 const activeSites=()=>sites.filter(s=>s.enabled!==false)
 const replica=({name,tx,send,watts})=>structuredClone({name,tx,send,watts})
 const generic=()=>defaultAntenna()
+// Keep one-based values so saved station choices still refer to the same pins.
+function transmitterOptions(list){
+ const input=el('which'),previous=input.selectedOptions[0]?.site
+ input.replaceChildren(...list.map((site,i)=>{
+  const option=new Option(site.name,String(i+1))
+  option.site=site
+  return option
+ }))
+ if(list.length)input.selectedIndex=Math.max(0,list.indexOf(previous))
+ input.disabled=!list.length||stats.includes(v('layer'))
+}
 function pairList(){
  const a=activeSites()
  set('activeCount',a.length+' of '+sites.length+' selected')
  sel('copyRxSource',sites.map(s=>s.name),Math.min(num('copyRxSource'),sites.length-1))
  if(!pack){
-  const j=num('which'),k=num('channel'),freq=v('mapfreq').split(/[,;\s]+/).filter(Boolean)
-  sel('which',['All sites',...a.map(s=>s.name)],j<=a.length?j:0)
+  const k=num('channel'),freq=v('mapfreq').split(/[,;\s]+/).filter(Boolean)
+  transmitterOptions(a)
+  sel('lost',a.map(s=>s.name),num('lost')<a.length?num('lost'):0)
   sel('channel',freq.map(x=>x+' MHz'),k<freq.length?k:0)
  }
 }
@@ -181,7 +193,9 @@ window.areaDefaults={
   el('setup').open=true;edit();setBounds(p.b)
   sel('lost',activeSites().map(s=>s.name))
   previousView=p.view
-  for(const k of controls)if(p.view[k]!=='')el(k).value=p.view[k]
+  for(const k of controls)if(p.view[k]!==''&&k!=='which')el(k).value=p.view[k]
+  const index=Number(p.view.which)-1
+  if(el('which').options.length)el('which').selectedIndex=el('which').options[index]?index:0
   render();lastPoint=pointKey;lastArea=JSON.stringify(fromArea())
   toast('Default loaded. Calculate area to see predictions.')
  }
@@ -385,7 +399,7 @@ function dims(){
 }
 function changed(){
  if(pack){
- previousView=Object.fromEntries(controls.map(k=>[k,v(k)]));previousView.which='0';previousView.lost='0'
+ previousView=Object.fromEntries(controls.map(k=>[k,v(k)]));previousView.lost='0'
  ++loadId;pack=null;selected=null;stop();pin?.remove();overlay?.remove();overlay=null;el('detail').hidden=true
  for(const id of resultBtns)el(id).disabled=true
  for(const id of ['which','channel'])el(id).disabled=false
@@ -490,7 +504,7 @@ on('buildMap',async()=>{
  }}
  await Promise.all(Array.from({length:Math.min(6,total,navigator.hardwareConcurrency||4)},worker))
  if(done!==total)throw new DOMException('Paused','AbortError')
- p.view={...previousView,...Object.fromEntries(['amonth','zone','timeline'].map(k=>[k,v(k)]))}
+ p.view={...previousView,...Object.fromEntries(['amonth','zone','timeline','which'].map(k=>[k,v(k)]))}
  for(const k of controls)if(!previousView||!(k in previousView))p.view[k]=v(k)
  install(p,true);toast('Calculation complete. All 12 months and 24 hours are available.')
  }catch(e){controller?.abort();toast(e.name==='AbortError'?'Paused. Click Calculate area to reuse finished paths.':e.message)}
@@ -527,7 +541,7 @@ function install(p,keep=false){
  set('viewinfo',modeText(p)+'  /  '+(p.sites.length===1?p.sites[0].watts+' W · '+desc(p.sites[0].send):p.sites.length+' TX')+'  /  '+p.mhz.length+' ch  /  Hypothetical RX at every cell · '+desc(rx)+'  /  12 months × 24 hours')
  sel('channel',p.mhz.map(x=>x+' MHz'),0)
  const names=p.sites.map((s,i)=>(i+1)+' · '+s.name)
- sel('which',['All sites',...names]);sel('lost',names)
+ transmitterOptions(p.sites);sel('lost',names)
  el('layer').value='rel'
  if(!p.view){el('target').value=70;el('floor').value=0;el('opacity').value=64;el('timeline').value=12;el('amonth').value=0;el('zone').selectedIndex=6;if(p.sample){let d=new Date(),m=d.getUTCMonth();el('amonth').value=m;el('timeline').value=(24+d.getUTCHours()+offset(m))%24}}
  if(p.view)for(let k of controls)if(typeof p.view[k]==='string'){let prev=v(k);el(k).value=p.view[k];if(v(k)==='')el(k).value=prev}
@@ -786,19 +800,49 @@ function drawSky(){
  }
  }
  ctx.restore()
- const selected=num('timeline'),x=X(selected)
+ positionMarker()
  ctx.textAlign='center';ctx.font='12px system-ui'
  for(let i=0;i<24;i++){
   ctx.fillStyle='#d4e6f0';ctx.fillRect(X(i),40,1,i%3?2:4)
   if(i%3===0||i===23)ctx.fillText(String(i).padStart(2,'0'),X(i),57)
  }
- ctx.shadowColor='#102438';ctx.shadowBlur=3;ctx.fillStyle='#fff';ctx.fillRect(x-1.5,0,3,41)
- ctx.beginPath();ctx.arc(x,21,7,0,Math.PI*2);ctx.fill()
- ctx.fillStyle='#093f52';ctx.beginPath();ctx.arc(x,21,4,0,Math.PI*2);ctx.fill()
 }
+// Use the canvas tick bounds for pointer input and the visual thumb.
+// The bar follows the cursor continuously, while forecasts use whole hours.
+const timeline=el('timeline'),track=el('skyTrack')
+let dragging=null,dragHour=null
+function positionMarker(){
+ const hour=dragHour??num('timeline')
+ el('skyPointer').style.left=(10+(track.clientWidth-20)*hour/23)+'px'
+}
+function scrub(e){
+ if(e.pointerId!==dragging)return
+ const box=track.getBoundingClientRect()
+ const x=(e.clientX-box.left)*track.clientWidth/box.width
+ dragHour=Math.min(23,Math.max(0,(x-10)*23/Math.max(1,track.clientWidth-20)))
+ positionMarker()
+ const hour=Math.round(dragHour)
+ if(hour!==num('timeline')){
+  timeline.value=hour
+  timeline.dispatchEvent(new Event('input',{bubbles:true}))
+ }
+}
+timeline.addEventListener('pointerdown',e=>{
+ if(dragging!==null||e.button!==0)return
+ e.preventDefault();stop();timeline.focus({preventScroll:true})
+ dragging=e.pointerId;timeline.setPointerCapture(dragging);scrub(e)
+})
+timeline.addEventListener('pointermove',scrub)
+function finishScrub(e){
+ if(e.pointerId!==dragging)return
+ if(e.type==='pointerup')scrub(e)
+ dragging=dragHour=null
+ positionMarker()
+}
+for(const type of ['pointerup','pointercancel','lostpointercapture'])timeline.addEventListener(type,finishScrub)
 function sunClock(){
  const m=num('amonth'),h=num('timeline'),tc=areaClock(m),year=pack?.year||num('mapYear')
- const list=pack?.sites||activeSites(),all=el('which').disabled||num('which')<=0
+ const list=pack?.sites||activeSites(),all=stats.includes(v('layer'))
  const s=list[all?0:num('which')-1],time=tc.both(h)
  const timedView=timed.includes(v('layer'))
  el('times').hidden=el('skyButtons').hidden=el('skyReadout').hidden=!timedView
@@ -827,7 +871,7 @@ new ResizeObserver(drawSky).observe(el('skyArt'))
 function render(){
  st=state();let l=st.l,p=pack
  el('windowRow').hidden=!['win','min'].includes(l)
- el('amonth').disabled=l==='month';el('channel').disabled=['bestf','best'].includes(l);el('which').disabled=stats.includes(l)
+ el('amonth').disabled=l==='month';el('channel').disabled=['bestf','best'].includes(l);el('which').disabled=!el('which').options.length||stats.includes(l)
  el('lostLabel').hidden=l!=='loss';el('target').disabled=false;el('floor').disabled=Object.hasOwn(unit,l)
  sunClock();areaClock(st.m).relabel('first','last');if(!pack)return
  legend()

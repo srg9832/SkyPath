@@ -77,6 +77,24 @@ nav .on,#area .on,#area .primary{background:#08665e;border-color:#08665e;color:w
 #area #viewinfo{color:#cee8ef;font-size:14px}
 #skyClock,#pinTools{scroll-margin-top:105px}
 #skyClock{background:#102c41;color:#f5fbff;border-radius:10px;padding:8px 13px 10px;margin:6px 0;font-variant-numeric:tabular-nums}
+#skyOptions{display:grid;grid-template-columns:minmax(175px,1.7fr) minmax(108px,1fr) minmax(128px,1.45fr) 76px 119px 108px minmax(90px,1fr);gap:10px;align-items:end;border-bottom:1px solid #365266;padding:1px 0 10px;margin-bottom:9px}
+#area #skyOptions label,#area #skyClock :is(#windowRow,#lostLabel) label,#area #skyClock #lostLabel{color:#cee3ee;font-size:12px;font-weight:600}
+#area #skyOptions :is(select,input),#area #skyClock :is(#first,#last,#lost){width:100%;height:32px;box-sizing:border-box;display:block;margin:4px 0 0;color-scheme:dark;font:500 13px system-ui}
+#area #skyOptions :is(select,input:not([type=range])),#area #skyClock :is(#first,#last,#lost){padding:4px 6px;background:#203f54;color:white;border:1px solid #577282;border-radius:6px}
+#area #skyClock :is(input,select):disabled{opacity:.55;cursor:not-allowed}
+#area #skyOptions #opacity{accent-color:#96ebd6;cursor:pointer;background:transparent}
+#area #skyClock #windowRow{display:flex;flex-wrap:wrap;gap:8px;margin-bottom:9px}
+#area #skyClock #lostLabel{display:block;max-width:340px;margin-bottom:9px}
+#skyPointer{position:absolute;top:0;left:10px;height:41px;width:3px;border-radius:3px;transform:translateX(-50%);background:white;box-shadow:0 0 4px #102438;pointer-events:none}
+#skyPointer:after{content:"";position:absolute;top:14px;left:50%;transform:translateX(-50%);width:8px;height:8px;border-radius:50%;border:3px solid white;background:#093f52;box-shadow:0 0 4px #102438}
+#area #timeline{touch-action:none}
+@media(max-width:980px){
+ #skyOptions{grid-template-columns:repeat(4,minmax(0,1fr));gap:7px}
+ #skyOptions label:first-child{grid-column:span 2}
+}
+@media(max-width:585px){
+ #skyOptions{grid-template-columns:repeat(2,minmax(0,1fr))}
+}
 #skyHeader,#skyFooter,#skyReadout,#skyEvents,#skyButtons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 #area #skyHeader label{color:#d8e9f3;white-space:nowrap}
 #area #skyHeader :is(select,button){margin:0;padding:5px 9px;font-size:13px;min-height:32px;border-radius:6px}
@@ -287,29 +305,20 @@ Fixed bearings follow the wire toward the high end or end B, or point forward fo
 <div id=msg role=status></div>
 </section>
 <section>
-<div class=row>
-<label>Layer<br><select id=layer>
-<option value=rel>Hourly reliability</option><option value=avg>Monthly average</option><option value=win>Operating window</option><option value=min>Lowest in window</option><option value=hours>Hours meeting target</option><option value=bestf>Best frequency</option><option value=best>Best reliability</option><option value=month>Best month</option><option value=signal>Received power</option><option value=snr>Signal-to-noise ratio</option><option value=station>Best transmitter</option><option value=count>Coverage gaps · sites meeting target</option><option value=loss>Coverage lost if offline</option></select></label>
-
-<label>Frequency<br><select id=channel></select></label>
-<label>Transmitter<br><select id=which></select></label>
-
-<label id=lostLabel hidden>Offline test<br><select id=lost></select></label>
-</div>
-<div class=bar>
-
-<div id=windowRow hidden><label>First hour <select id=first></select></label><label>Last hour <select id=last></select></label></div>
-<div class=row><label>Target % <input id=target type=number min=0 max=100 value=70></label><label>Hide REL below % <input id=floor type=number min=0 max=100 value=0></label><label>Display <select id=shading><option value=smooth>Smooth</option><option value=grid>Grid cells</option></select></label><label>Opacity <input id=opacity type=range min=0 max=100 value=64></label></div></div>
 <div class=mapNote id=explain></div>
 
 <div class=row id=pinTools><button id=mapAdd aria-pressed=false>+ Add station on map</button><span id=mapPrompt role=status></span><button id=finishPins hidden>Done</button></div>
 <div id=skyClock>
+ <div id=skyOptions><label>Layer<select id=layer>
+<option value=rel>Hourly reliability</option><option value=avg>Monthly average</option><option value=win>Operating window</option><option value=min>Lowest in window</option><option value=hours>Hours meeting target</option><option value=bestf>Best frequency</option><option value=best>Best reliability</option><option value=month>Best month</option><option value=signal>Received power</option><option value=snr>Signal-to-noise ratio</option><option value=station>Best transmitter</option><option value=count>Coverage gaps · sites meeting target</option><option value=loss>Coverage lost if offline</option></select></label><label>Frequency<select id=channel></select></label><label>Transmitter<select id=which></select></label><label>Target % <input id=target type=number min=0 max=100 value=70></label><label>Hide REL below % <input id=floor type=number min=0 max=100 value=0></label><label>Display <select id=shading><option value=smooth>Smooth</option><option value=grid>Grid cells</option></select></label><label>Opacity <input id=opacity type=range min=0 max=100 value=64></label></div>
+ <div id=windowRow hidden><label>First hour <select id=first></select></label><label>Last hour <select id=last></select></label></div>
+ <label id=lostLabel hidden>Offline test<br><select id=lost></select></label>
  <div id=skyHeader><label>Month <select id=amonth></select></label><label>Clock <select id=zone><option>Mountain</option><option>Eastern</option><option>UTC</option><option>Alaska</option><option>Hawaii</option><option>Puerto Rico</option><option selected value="Local">Local PC</option><option>Central</option><option>Pacific</option><option>Arizona</option></select></label>
   <div id=skyButtons><button id=nowBtn>Now</button><button id=play>Play</button></div>
   <div id=skyReadout><span id=skyPhase></span><b id=timeText></b></div>
  </div>
  <div id=times>
-  <div id=skyTrack><canvas id=skyArt aria-hidden=true></canvas><input type=range min=0 max=23 value=12 id=timeline aria-label="Forecast hour" aria-describedby="skyPlace"></div>
+  <div id=skyTrack><canvas id=skyArt aria-hidden=true></canvas><span id=skyPointer aria-hidden=true></span><input type=range min=0 max=23 value=12 id=timeline aria-label="Forecast hour" aria-describedby="skyPlace"></div>
   <div id=skyFooter><span id=skyPlace title="Approximate civil dawn, sunrise, sunset and civil dusk for a level horizon. Times follow the selected clock. A dash means no crossing that day."></span><div id=skyEvents></div></div>
  </div>
 </div>
