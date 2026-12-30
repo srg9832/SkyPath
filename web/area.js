@@ -17,7 +17,7 @@ const areaClock=m=>civil.clock(pack?.year||num('mapYear'),m,el('zone').selectedI
 const offset=m=>areaClock(m).delta
 const hh=(m,h)=>m*24+(h-offset(m)+24)%24
 function toast(t){set('msg',t)}
-function stop(){clearInterval(timer);timer=null;set('play','Play')}
+function stop(){el('play').classList.remove('playing');clearInterval(timer);timer=null;set('play','Play')}
 const zoneFmt=new Intl.DateTimeFormat('en-US',{timeZoneName:'short',hour:'2-digit'})
 let prevTick=''
 function updateClock(force=false,now=new Date()){
@@ -108,7 +108,11 @@ function pairList(){
  const a=activeSites()
  set('activeCount',a.length+' of '+sites.length+' selected')
  sel('copyRxSource',sites.map(s=>s.name),Math.min(num('copyRxSource'),sites.length-1))
- if(!pack){sel('which',['All sites',...a.map(s=>s.name)]);sel('channel',v('mapfreq').split(/[,;\s]+/).filter(Boolean).map(x=>x+' MHz'))}
+ if(!pack){
+  const j=num('which'),k=num('channel'),freq=v('mapfreq').split(/[,;\s]+/).filter(Boolean)
+  sel('which',['All sites',...a.map(s=>s.name)],j<=a.length?j:0)
+  sel('channel',freq.map(x=>x+' MHz'),k<freq.length?k:0)
+ }
 }
 on('allTx',()=>{sites.forEach(s=>s.enabled=true);edit();changed()})
 on('copyRx',()=>{rx=structuredClone(sites[num('copyRxSource')].send);edit();changed();toast('Antenna copied. Edit the receiver independently below.')})
@@ -389,7 +393,7 @@ function changed(){
  set('mapname','Area coverage');updateClock(true)
  }
  set('viewinfo',activeSites().length+' TX · hypothetical RX '+desc(rx)+' · calculation pending')
- pairList()
+ pairList();sunClock()
  pending=true;markers();if(rect)rect.remove()
  try{let p=dims();rect=L.rectangle(box(p.b),rectStyle).addTo(map);set('size',p.nx+' × '+p.ny+' • '+(p.nx*p.ny*activeSites().length).toLocaleString()+' paths');toast('Calculate area to update coverage.')}catch(e){toast(e.message)}
 }
@@ -406,7 +410,7 @@ for(const [key,b] of Object.entries(regions))on(key,()=>{
 })
 on('gridus',()=>setBounds(outline))
 on('exampleUS',()=>demo())
-on('nowBtn',()=>{if(!pack)return;stop();const t=new Date(),m=t.getUTCMonth();el('amonth').value=m;el('timeline').value=(24+t.getUTCHours()+offset(m))%24;render()})
+on('nowBtn',()=>{stop();const t=new Date(),m=t.getUTCMonth();el('amonth').value=m;el('timeline').value=(24+t.getUTCHours()+offset(m))%24;render()})
 
 on('extent',()=>{let b=map.getBounds();setBounds([Math.max(-188,b.getWest()),Math.max(-85,b.getSouth()),Math.min(180,b.getEast()),Math.min(85,b.getNorth())],false)})
 function startPlacement(k){
@@ -486,7 +490,8 @@ on('buildMap',async()=>{
  }}
  await Promise.all(Array.from({length:Math.min(6,total,navigator.hardwareConcurrency||4)},worker))
  if(done!==total)throw new DOMException('Paused','AbortError')
- if(previousView)p.view=previousView
+ p.view={...previousView,...Object.fromEntries(['amonth','zone','timeline'].map(k=>[k,v(k)]))}
+ for(const k of controls)if(!previousView||!(k in previousView))p.view[k]=v(k)
  install(p,true);toast('Calculation complete. All 12 months and 24 hours are available.')
  }catch(e){controller?.abort();toast(e.name==='AbortError'?'Paused. Click Calculate area to reuse finished paths.':e.message)}
  finally{lock(false);controller=null}
@@ -718,21 +723,122 @@ function legend(){
  else entries=cuts(l).map((n,i)=>[(unit[l]?ramps:colors)[i],(i===0?(unit[l]?'< '+cuts(l)[1]:'> 0'):n+'+')+(unit[l]??'%')])
  el('legend').innerHTML=entries.map(([c,t])=>'<span><i style="background:'+c+'"></i>'+String(t).replaceAll('&','&amp;').replaceAll('<','&lt;')+'</span>').join('')
 }
+// Representative civil day for the monthly forecast. NOAA fractional-year approximation.
+// https://gml.noaa.gov/grad/solcalc/solareqns.PDF and https://aa.usno.navy.mil/faq/RST_defs
+function solarDay(year,m,delta,[lat,lon]){
+ const rad=Math.PI/180,day=(Date.UTC(year,m,15)-Date.UTC(year,0,1))/86400000
+ const days=(Date.UTC(year+1,0,1)-Date.UTC(year,0,1))/86400000
+ const {sin,cos}=Math
+ function elevation(minute){
+  const utc=minute-60*delta,g=2*Math.PI*(day+utc/1440-.5)/days
+  const eq=229.18*(.000075+.001868*cos(g)-.032077*sin(g)-.014615*cos(2*g)-.040849*sin(2*g))
+  const dec=.006918-.399912*cos(g)+.070257*sin(g)-.006758*cos(2*g)+.000907*sin(2*g)-.002697*cos(3*g)+.00148*sin(3*g)
+  const angle=((utc+eq)/4+lon-180)*rad
+  return Math.asin(Math.max(-1,Math.min(1,sin(lat*rad)*sin(dec)+cos(lat*rad)*cos(dec)*cos(angle))))/rad
+ }
+ const heights=Array.from({length:1441},(_,i)=>elevation(i))
+ const events={Dawn:null,Sunrise:null,Sunset:null,Dusk:null}
+ for(let i=1;i<=1440;i++){
+  const a=heights[i-1],b=heights[i]
+  for(const [level,rise,fall] of [[-6,'Dawn','Dusk'],[-.833,'Sunrise','Sunset']]){
+   if((a<level)!==(b<level))events[b>a?rise:fall]=Math.round(i-1+(level-a)/(b-a))
+  }
+ }
+ return {heights,events}
+}
+let sunKey,sky
+function drawSky(){
+ const canvas=el('skyArt'),w=canvas.clientWidth,h=canvas.clientHeight
+ if(!w||!h||!sky)return
+ const dpr=Math.min(devicePixelRatio||1,3)
+ canvas.width=Math.round(w*dpr);canvas.height=Math.round(h*dpr)
+ const ctx=canvas.getContext('2d');ctx.scale(dpr,dpr)
+ const X=hour=>10+(w-20)*hour/23
+ const {heights,events}=sky,at=t=>heights[Math.max(0,Math.min(1440,Math.round(t*60)))]
+ const colors=[[-18,'#101a40'],[-9,'#273968'],[-6,'#625997'],[-3,'#cb758c'],[-.833,'#ff9e60'],[3,'#ffe09a'],[12,'#88cfee'],[35,'#4fa9de'],[90,'#318ecb']]
+ const grad=ctx.createLinearGradient(0,0,w,0)
+ for(let t=0;t<=1380;t+=5){
+  const e=heights[t],idx=colors.findIndex(c=>c[0]>=e)
+  const [b,hi]=colors[idx],[a,lo]=colors[Math.max(0,idx-1)],f=idx?(e-a)/(b-a):0
+  const rgb=[1,3,5].map(i=>Math.round((1-f)*parseInt(lo.slice(i,i+2),16)+f*parseInt(hi.slice(i,i+2),16)))
+  grad.addColorStop(X(t/60)/w,'rgb('+rgb.join(',')+')')
+ }
+ ctx.save();ctx.beginPath();ctx.roundRect(0,0,w,40,7);ctx.clip()
+ ctx.fillStyle=sky.empty?'#35556b':grad;ctx.fillRect(0,0,w,40)
+ if(!sky.empty){
+ ctx.fillStyle='#ffffffaf'
+ for(let i=0;i<w/10;i++){
+  const t=(i*.618034%1)*23
+  if(at(t)<-6){ctx.beginPath();ctx.arc(X(t),4+(i*17)%31,i%4?.65:1.15,0,Math.PI*2);ctx.fill()}
+ }
+ const y=t=>30-22*Math.sin(Math.max(0,at(t)+.833)*Math.PI/180)
+ ctx.strokeStyle='#ffffffaa';ctx.lineWidth=1.5;ctx.beginPath()
+ for(let i=0;i<=276;i++)ctx.lineTo(X(i/12),y(i/12))
+ ctx.stroke()
+ for(const minute of Object.values(events))if(minute!==null&&minute<=1380){
+  ctx.fillStyle='#ffffffaa';ctx.fillRect(X(minute/60),30,1,10)
+ }
+ const high=heights.indexOf(Math.max(...heights))/60
+ if(at(high)>0&&high<=23){
+  const x=X(high),cy=Math.max(10,y(high))
+  ctx.shadowBlur=10;ctx.shadowColor='#fff1a9';ctx.fillStyle='#fff7bb';ctx.beginPath();ctx.arc(x,cy,6,0,Math.PI*2);ctx.fill()
+  ctx.shadowBlur=0
+ }
+ }
+ ctx.restore()
+ const selected=num('timeline'),x=X(selected)
+ ctx.textAlign='center';ctx.font='12px system-ui'
+ for(let i=0;i<24;i++){
+  ctx.fillStyle='#d4e6f0';ctx.fillRect(X(i),40,1,i%3?2:4)
+  if(i%3===0||i===23)ctx.fillText(String(i).padStart(2,'0'),X(i),57)
+ }
+ ctx.shadowColor='#102438';ctx.shadowBlur=3;ctx.fillStyle='#fff';ctx.fillRect(x-1.5,0,3,41)
+ ctx.beginPath();ctx.arc(x,21,7,0,Math.PI*2);ctx.fill()
+ ctx.fillStyle='#093f52';ctx.beginPath();ctx.arc(x,21,4,0,Math.PI*2);ctx.fill()
+}
+function sunClock(){
+ const m=num('amonth'),h=num('timeline'),tc=areaClock(m),year=pack?.year||num('mapYear')
+ const list=pack?.sites||activeSites(),all=el('which').disabled||num('which')<=0
+ const s=list[all?0:num('which')-1],time=tc.both(h)
+ const timedView=timed.includes(v('layer'))
+ el('times').hidden=el('skyButtons').hidden=el('skyReadout').hidden=!timedView
+ el('skyClock').classList.toggle('compact',!timedView)
+ if(!timedView)return
+ set('timeText',time)
+ const minuteOffset=Number(tc.loc(0).slice(3,5))
+ const valid=s&&validCoord(s.tx),key=[year,m,tc.delta,minuteOffset,valid?s.tx:''].join('|')
+ if(key!==sunKey){
+  sunKey=key
+  sky=valid?solarDay(year,m,tc.delta,s.tx):{empty:true,heights:Array(1441).fill(-18),events:{}}
+  const fmt=n=>String(n).padStart(2,'0')
+  el('skyEvents').innerHTML=Object.entries(sky.events).map(([event,t])=>{
+   const n=t===null?null:(t+minuteOffset)%1440
+   return '<span>'+event+'<b>'+(n===null?'—':fmt(Math.floor(n/60))+':'+fmt(n%60))+'</b></span>'
+  }).join('')
+ }
+ const t=h*60,e=sky.heights[t]
+ const phase=!valid?'':e>=-.833?'Daylight':e< -6?'Night':sky.heights[t+1]>e?'Dawn':'Dusk'
+ set('skyPhase',phase);el('skyPhase').dataset.light=phase
+ set('skyPlace',valid?'Solar estimate · '+s.name+(all&&list.length>1?' (TX 1)':'')+' · '+months[m]+' 15, '+year:'Select a transmitter to show sunlight')
+ el('timeline').setAttribute('aria-valuetext',time+' '+phase)
+ drawSky()
+}
+new ResizeObserver(drawSky).observe(el('skyArt'))
 function render(){
- if(!pack){areaClock(num('amonth')).relabel('first','last');set('timeText',areaClock(num('amonth')).both(num('timeline')));return}
  st=state();let l=st.l,p=pack
- el('times').hidden=!timed.includes(l);el('windowRow').hidden=!['win','min'].includes(l)
+ el('windowRow').hidden=!['win','min'].includes(l)
  el('amonth').disabled=l==='month';el('channel').disabled=['bestf','best'].includes(l);el('which').disabled=stats.includes(l)
  el('lostLabel').hidden=l!=='loss';el('target').disabled=false;el('floor').disabled=Object.hasOwn(unit,l)
- set('timeText',areaClock(st.m).both(st.h));areaClock(st.m).relabel('first','last');legend()
+ sunClock();areaClock(st.m).relabel('first','last');if(!pack)return
+ legend()
  valuesNow=Array.from({length:p.nx*p.ny},(_,i)=>metric(i))
  shade()
  let extra=l==='loss'?' '+valuesNow.filter(a=>a?.x).length+' cells lost.':l==='count'?' '+valuesNow.filter(a=>a?.x===0).length+' uncovered cells.':''
  set('explain',txt[l]+(interpolate()?' Smooth display between grid centers. Inspect and export use calculated values.':' Actual grid cells.')+(st.j<0&&p.sites.length>1&&!stats.includes(l)?' Shows the best single site per cell.':'')+extra)
  if(selected)showDetail()
 }
-for(let k of controls)el(k).oninput=()=>{if(k==='layer')stop();if(['target','areaRank'].includes(k))updateClock(true);if(k==='which'){if(selected&&num('which'))selected.j=num('which')-1;updateClock(true)}if(k==='opacity')overlay?.setOpacity(num(k)/100);else render()}
-on('play',()=>{if(timer)return stop();set('play','Pause');timer=setInterval(()=>{el('timeline').value=(num('timeline')+1)%24;render()},900)})
+for(let k of controls)el(k).oninput=()=>{if(!pack&&previousView)previousView[k]=v(k);if(k==='layer'||k==='timeline')stop();if(['target','areaRank'].includes(k))updateClock(true);if(k==='which'){if(selected&&num('which'))selected.j=num('which')-1;updateClock(true)}if(k==='opacity')overlay?.setOpacity(num(k)/100);else render()}
+on('play',()=>{if(timer)return stop();el('play').classList.add('playing');set('play','Pause');timer=setInterval(()=>{el('timeline').value=(num('timeline')+1)%24;render()},900)})
 let inspectId=0
 async function inspect(pt,i){
  stop();let id=++inspectId,p=pack

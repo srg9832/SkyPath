@@ -75,7 +75,48 @@ nav .on,#area .on,#area .primary{background:#08665e;border-color:#08665e;color:w
 #area progress{width:200px;accent-color:#067461}
 #area .scroller{overflow:auto;max-height:530px}
 #area #viewinfo{color:#cee8ef;font-size:14px}
-#area #timeline{width:min(38vw,440px)}
+#skyClock,#pinTools{scroll-margin-top:105px}
+#skyClock{background:#102c41;color:#f5fbff;border-radius:10px;padding:8px 13px 10px;margin:6px 0;font-variant-numeric:tabular-nums}
+#skyHeader,#skyFooter,#skyReadout,#skyEvents,#skyButtons{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
+#area #skyHeader label{color:#d8e9f3;white-space:nowrap}
+#area #skyHeader :is(select,button){margin:0;padding:5px 9px;font-size:13px;min-height:32px;border-radius:6px}
+#area #skyHeader select{margin-left:3px;color:white;background:#203f54;border-color:#577282;color-scheme:dark}
+#area #skyHeader button{color:white;background:#20455c;border:1px solid #577282}
+#area #skyHeader #play{background:#96ebd6;color:#093c3c;border-color:transparent;min-width:75px}
+#area #skyHeader button:hover{filter:brightness(1.15)}
+#area #skyHeader #play:before{content:'▶︎';font-size:11px;margin-right:6px}
+#area #skyHeader #play.playing:before{content:'Ⅱ'}
+#skyReadout{margin-left:auto;gap:12px}
+#skyPhase:before{content:"";display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;background:#ffe58c;box-shadow:0 0 7px #ffdd7faa}
+#skyPhase:empty:before{display:none}
+#skyPhase[data-light=Night]:before{background:transparent;box-shadow:inset -4px -2px #d6eaff}
+#skyPhase[data-light=Night]{color:#d6eaff}
+#skyPhase[data-light=Dawn]:before,#skyPhase[data-light=Dusk]:before{background:linear-gradient(#ffb06b 60%,transparent 60%);border-bottom:2px solid #ffb06b;border-radius:6px 6px 0 0;box-shadow:none}
+#skyPhase{font-weight:650;font-size:13px;color:#ffe1a0}
+#timeText{font-size:16px;white-space:nowrap}
+#skyTrack{position:relative;height:62px;margin:8px 0 2px}
+#skyArt{display:block;width:100%;height:100%;pointer-events:none}
+#area #timeline{position:absolute;inset:0;width:100%;height:100%;appearance:none;-webkit-appearance:none;opacity:0;cursor:pointer;padding:0;margin:0;border:none}
+#timeline::-webkit-slider-thumb{-webkit-appearance:none;width:20px;height:54px}
+#timeline::-moz-range-thumb{width:20px;height:54px;border:none}
+#skyTrack:focus-within{outline:2px solid #98efdb;outline-offset:2px;border-radius:5px}
+#skyFooter{justify-content:space-between;color:#bed5e3;font-size:12px;gap:4px}
+#skyEvents{gap:5px 16px}
+#skyEvents b{color:#fff;margin-left:4px}
+#skyPlace{overflow-wrap:anywhere}
+#area #legend{justify-content:center;margin:7px 0}
+#skyClock.compact{padding-bottom:8px}
+@media(max-width:780px){
+ #skyReadout{width:100%;justify-content:space-between;gap:4px}
+ #skyHeader{gap:6px}
+ #area #skyHeader :is(select,button){padding:4px 6px}
+ #area #skyHeader label{font-size:12px}
+ #timeText{font-size:14px}
+ #skyEvents{display:grid;grid-template-columns:repeat(4,1fr);width:100%;gap:4px}
+ #skyEvents b{display:block;margin:1px 0}
+ #skyClock{padding:8px}
+ #skyFooter{gap:6px}
+}
 #area .bar{display:flex;align-items:center;gap:8px;flex-wrap:wrap;justify-content:space-between;margin:8px 0}
 #area .tip{background:#ebf6f4;padding:10px;border-radius:6px;color:#0b5c50}
 #area .metric{font-size:13px;color:#355469}
@@ -249,19 +290,31 @@ Fixed bearings follow the wire toward the high end or end B, or point forward fo
 <div class=row>
 <label>Layer<br><select id=layer>
 <option value=rel>Hourly reliability</option><option value=avg>Monthly average</option><option value=win>Operating window</option><option value=min>Lowest in window</option><option value=hours>Hours meeting target</option><option value=bestf>Best frequency</option><option value=best>Best reliability</option><option value=month>Best month</option><option value=signal>Received power</option><option value=snr>Signal-to-noise ratio</option><option value=station>Best transmitter</option><option value=count>Coverage gaps · sites meeting target</option><option value=loss>Coverage lost if offline</option></select></label>
-<label>Month<br><select id=amonth></select></label>
+
 <label>Frequency<br><select id=channel></select></label>
 <label>Transmitter<br><select id=which></select></label>
-<label>Clock<br><select id=zone><option>Mountain</option><option>Eastern</option><option>UTC</option><option>Alaska</option><option>Hawaii</option><option>Puerto Rico</option><option selected value="Local">Local PC</option><option>Central</option><option>Pacific</option><option>Arizona</option></select></label>
+
 <label id=lostLabel hidden>Offline test<br><select id=lost></select></label>
 </div>
 <div class=bar>
-<div class=row id=times><button id=nowBtn>Now</button><button id=play>Play</button><input type=range min=0 max=23 value=12 id=timeline aria-label="Time"><b id=timeText class=stat></b></div>
+
 <div id=windowRow hidden><label>First hour <select id=first></select></label><label>Last hour <select id=last></select></label></div>
 <div class=row><label>Target % <input id=target type=number min=0 max=100 value=70></label><label>Hide REL below % <input id=floor type=number min=0 max=100 value=0></label><label>Display <select id=shading><option value=smooth>Smooth</option><option value=grid>Grid cells</option></select></label><label>Opacity <input id=opacity type=range min=0 max=100 value=64></label></div></div>
 <div class=mapNote id=explain></div>
-<div id=legend class=scale></div>
-<div id=regionBar><b>Zoom to</b><button id="us">US overview</button><button id="montana">Montana</button><button id="demo">Lower 48</button><button id="ak">Alaska</button><button id="hawaii">Hawaii</button><button id="pr">Puerto Rico</button><button id="west">Western Aleutians</button></div><div class="atlasTools"><label><input type=checkbox id=aOnline> Online streets</label><label><input type=checkbox checked id=aRoads> Roads</label><label><input type=checkbox checked id=aTowns> Towns</label><div class=atlasLookup><input type=search aria-label="Find town" placeholder="Town or city, state" id=aFind disabled autocomplete=off><select hidden id=aMatches aria-label="Matching towns"></select></div><button id=aGo>Find</button><span id=aNote>Loading offline map…</span><span id=aCoord></span></div><div class=row id=pinTools><button id=mapAdd aria-pressed=false>+ Add station on map</button><span id=mapPrompt role=status></span><button id=finishPins hidden>Done</button></div><div id=map></div>
+
+<div class=row id=pinTools><button id=mapAdd aria-pressed=false>+ Add station on map</button><span id=mapPrompt role=status></span><button id=finishPins hidden>Done</button></div>
+<div id=skyClock>
+ <div id=skyHeader><label>Month <select id=amonth></select></label><label>Clock <select id=zone><option>Mountain</option><option>Eastern</option><option>UTC</option><option>Alaska</option><option>Hawaii</option><option>Puerto Rico</option><option selected value="Local">Local PC</option><option>Central</option><option>Pacific</option><option>Arizona</option></select></label>
+  <div id=skyButtons><button id=nowBtn>Now</button><button id=play>Play</button></div>
+  <div id=skyReadout><span id=skyPhase></span><b id=timeText></b></div>
+ </div>
+ <div id=times>
+  <div id=skyTrack><canvas id=skyArt aria-hidden=true></canvas><input type=range min=0 max=23 value=12 id=timeline aria-label="Forecast hour" aria-describedby="skyPlace"></div>
+  <div id=skyFooter><span id=skyPlace title="Approximate civil dawn, sunrise, sunset and civil dusk for a level horizon. Times follow the selected clock. A dash means no crossing that day."></span><div id=skyEvents></div></div>
+ </div>
+</div>
+<div id=map></div>
+<div id=legend class=scale></div><div id=regionBar><b>Zoom to</b><button id="us">US overview</button><button id="montana">Montana</button><button id="demo">Lower 48</button><button id="ak">Alaska</button><button id="hawaii">Hawaii</button><button id="pr">Puerto Rico</button><button id="west">Western Aleutians</button></div><div class="atlasTools"><label><input type=checkbox id=aOnline> Online streets</label><label><input type=checkbox checked id=aRoads> Roads</label><label><input type=checkbox checked id=aTowns> Towns</label><div class=atlasLookup><input type=search aria-label="Find town" placeholder="Town or city, state" id=aFind disabled autocomplete=off><select hidden id=aMatches aria-label="Matching towns"></select></div><button id=aGo>Find</button><span id=aNote>Loading offline map…</span><span id=aCoord></span></div>
 <div class=bar><div><button id=fitMap>Fit results</button><button id=inspect>Inspect cell</button><button id=exact>Exact point</button></div><div><button id=anonKMZ disabled>Map KMZ</button> <button id=anonPNG disabled>Overlay PNG</button> <button id=tiff>GeoTIFF</button> <button id=mapcsv>Grid CSV</button></div></div>
 <div id=hover class=tip>Click a cell to inspect monthly and hourly predictions.</div>
 <div id=network class=sub></div>
